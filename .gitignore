@@ -1,0 +1,46 @@
+# --- Secrets: never commit these (the repo is public) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.aws/
+credentials
+
+# --- Terraform: state files can contain secrets and resource IDs ---
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+!example.tfvars
+crash.log
+*.tfplan
+.terraform.lock.hcl.bak
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Build artifacts (Lambda zip packages) ---
+build/
+dist/
+*.zip
+
+# --- OS / editor ---
+.DS_Store
+.vscode/
+.idea/
+
+# --- Local dev data (LocalStack, sample uploads) ---
+.localstack/
+volume/
+
+# --- Personal notes for Claude Code (kept local, not public) ---
+CLAUDE.md

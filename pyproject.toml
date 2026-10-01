@@ -1,0 +1,21 @@
+[project]
+name = "postmark"
+version = "0.1.0"
+description = "Travel photo journal: upload photos, see them on a map and timeline."
+requires-python = ">=3.12"
+
+# Tool configuration lives here so every tool reads the same settings.
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F = pycodestyle errors + pyflakes (real bugs), I = import sorting,
+# B = bugbear (common mistakes), UP = modern Python syntax.
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Lets tests do `from api import ...` from the repo root.
+pythonpath = ["."]
