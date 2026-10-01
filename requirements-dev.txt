@@ -1,3 +1,4 @@
 # Tools for local development and CI only. Never shipped inside a Lambda.
 pytest==8.*
 ruff==0.*
+pre-commit==4.*

@@ -19,9 +19,11 @@ day-by-day timeline.
 ## Local setup
 
 ```bash
+brew install gitleaks              # secret scanner used by the commit hook
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
+pre-commit install                 # block commits that contain secrets
 ruff check .
 pytest
 ```
