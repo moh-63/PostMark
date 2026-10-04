@@ -4,6 +4,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.0"
+    }
   }
 }
 
@@ -44,4 +48,27 @@ resource "aws_iam_role" "hello_lambda" {
 resource "aws_iam_role_policy_attachment" "hello_lambda_logs" {
   role       = aws_iam_role.hello_lambda.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
-} 
+}
+
+resource "aws_lambda_function" "hello" {
+  function_name    = "postmark-hello"
+  role             = aws_iam_role.hello_lambda.arn
+  handler          = "api.handler.handler"
+  runtime          = "python3.14"
+  filename         = data.archive_file.api.output_path
+  source_code_hash = data.archive_file.api.output_base64sha256
+}
+
+data "archive_file" "api" {
+  type        = "zip"
+  output_path = "${path.module}/../build/api.zip"
+
+  dynamic "source" {
+    for_each = fileset("${path.module}/..", "api/**/*.py")
+    content {
+      content  = file("${path.module}/../${source.value}")
+      filename = source.value
+    }
+  }
+}
+
