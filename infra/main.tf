@@ -72,3 +72,45 @@ data "archive_file" "api" {
   }
 }
 
+resource "aws_apigatewayv2_api" "main" {
+  name          = "postmark-api"
+  protocol_type = "HTTP"
+}
+
+resource "aws_apigatewayv2_stage" "default" {
+  api_id      = aws_apigatewayv2_api.main.id
+  name        = "$default"
+  auto_deploy = true
+
+  default_route_settings {
+    throttling_rate_limit  = 10
+    throttling_burst_limit = 20
+  }
+}
+
+resource "aws_apigatewayv2_integration" "hello" {
+  api_id                 = aws_apigatewayv2_api.main.id
+  integration_type       = "AWS_PROXY"
+  integration_uri        = aws_lambda_function.hello.invoke_arn
+  payload_format_version = "2.0"
+
+}
+
+resource "aws_apigatewayv2_route" "hello" {
+  api_id    = aws_apigatewayv2_api.main.id
+  route_key = "GET /hello"
+  target    = "integrations/${aws_apigatewayv2_integration.hello.id}"
+
+}
+
+resource "aws_lambda_permission" "api_gateway" {
+  statement_id  = "AllowAPIGatewayInvoke"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.hello.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*"
+}
+
+output "api_url" {
+  value = aws_apigatewayv2_api.main.api_endpoint
+}
