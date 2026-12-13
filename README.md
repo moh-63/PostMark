@@ -6,6 +6,15 @@ day-by-day timeline.
 
 > Work in progress. Architecture diagram, demo, cost and security notes coming soon.
 
+## How a photo is processed
+
+1. The browser uploads straight to S3 (`uploads/{user}/{trip}/{photo}.jpg`) with a short-lived presigned POST.
+2. S3 sends an "object created" event to an SQS queue.
+3. The worker Lambda checks the file is a real image, reads EXIF time and GPS, finds the city offline, writes two thumbnails without EXIF (so no GPS leaks), and updates the photo's DynamoDB item.
+4. Temporary failures are retried by SQS; after 3 tries the message moves to a dead-letter queue. A bad file is marked `rejected` and deleted.
+
+Delivery is at-least-once, so the worker is idempotent: a conditional write keyed on the file's ETag makes a duplicate message a no-op, and the worker only updates its own attributes so it can never overwrite the user's journal note.
+
 ## Tech stack
 
 Serverless on AWS: FastAPI on Lambda, S3 → SQS → worker Lambda, DynamoDB, Cognito, CloudFront, Terraform and GitHub Actions. See [STACK.md](STACK.md) for each choice and why it was made.

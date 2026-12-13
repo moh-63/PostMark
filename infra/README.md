@@ -9,6 +9,8 @@ All AWS resources for PostMark. Files are split by area:
 | `variables.tf` | `env`, `region`, `aws_profile` |
 | `storage.tf` | Photos bucket (private) |
 | `api.tf` | API Lambda (arm64), HTTP API Gateway with throttling |
+| `database.tf` | DynamoDB table (on-demand) |
+| `worker.tf` | S3 → SQS (+ DLQ) → worker Lambda, artifacts bucket for its zip |
 | `outputs.tf` | API URL, bucket name |
 | `bootstrap/` | One-time: the bucket that stores the state itself |
 

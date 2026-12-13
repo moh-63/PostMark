@@ -5,3 +5,11 @@ output "api_url" {
 output "photos_bucket" {
   value = aws_s3_bucket.photos.bucket
 }
+
+output "table_name" {
+  value = aws_dynamodb_table.main.name
+}
+
+output "uploads_dlq_url" {
+  value = aws_sqs_queue.uploads_dlq.url
+}

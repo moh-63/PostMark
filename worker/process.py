@@ -1,0 +1,91 @@
+"""Process one uploaded photo: the worker's core logic, free of SQS details.
+
+Outcomes:
+    processed  thumbnails written, item saved
+    duplicate  this file was already processed (at-least-once delivery)
+    rejected   not a valid image: recorded as rejected, original deleted
+    gone       the original no longer exists (user deleted it before we ran)
+    ignored    the key is not an upload key (nothing to do)
+
+Permanent problems (bad file) return an outcome; temporary ones (S3 or
+DynamoDB errors) raise, so SQS retries the message and, after the retry
+limit, moves it to the dead-letter queue for a human to look at.
+"""
+
+from botocore.exceptions import ClientError
+
+from worker import geocode, store
+from worker.exif import read_metadata
+from worker.images import InvalidImage, make_thumbnail, open_image
+from worker.keys import THUMB_SIZES, InvalidKey, parse_upload_key
+
+MAX_ORIGINAL_BYTES = 20 * 1024 * 1024  # same limit as the presigned upload policy
+THUMB_CACHE_CONTROL = "private, max-age=31536000, immutable"  # thumbnail keys never change
+
+
+def process_upload(s3, table, bucket: str, key: str, etag: str | None = None) -> str:
+    try:
+        upload = parse_upload_key(key)
+    except InvalidKey:
+        return "ignored"
+    item_key = store.photo_key(upload.user_id, upload.trip_id, upload.photo_id)
+
+    if etag and store.already_processed(table, item_key, etag):
+        return "duplicate"
+
+    try:
+        obj = s3.get_object(Bucket=bucket, Key=key)
+    except ClientError as error:
+        if error.response["Error"]["Code"] in ("NoSuchKey", "404"):
+            return "gone"
+        raise
+    etag = obj["ETag"].strip('"')
+    base = {"photo_id": upload.photo_id, "trip_id": upload.trip_id, "original_key": key}
+
+    try:
+        if obj["ContentLength"] > MAX_ORIGINAL_BYTES:
+            raise InvalidImage("file too large")
+        image = open_image(obj["Body"].read())
+    except InvalidImage as error:
+        store.save_result(
+            table, item_key, {**base, "status": "rejected", "reject_reason": str(error)}, etag
+        )
+        # Do not keep untrusted files we will never use.
+        s3.delete_object(Bucket=bucket, Key=key)
+        return "rejected"
+
+    meta = read_metadata(image)
+    place = geocode.lookup(meta.lat, meta.lon) if meta.has_location else None
+
+    thumb_keys, thumb_dims = {}, {}
+    for size, max_side in THUMB_SIZES.items():
+        data, thumb_dims[size] = make_thumbnail(image, max_side)
+        thumb_keys[size] = upload.thumb(size)
+        s3.put_object(
+            Bucket=bucket,
+            Key=thumb_keys[size],
+            Body=data,
+            ContentType="image/jpeg",
+            CacheControl=THUMB_CACHE_CONTROL,
+        )
+
+    attributes = {
+        **base,
+        "status": "processed",
+        "thumb_sm_key": thumb_keys["sm"],
+        "thumb_md_key": thumb_keys["md"],
+        # Size of the md thumbnail: lets the page reserve space before it loads.
+        "width": thumb_dims["md"][0],
+        "height": thumb_dims["md"][1],
+        "taken_at": meta.taken_at,
+        "taken_date": meta.taken_date,
+        "utc_offset": meta.utc_offset,
+        "lat": meta.lat,
+        "lon": meta.lon,
+        "place": place.place if place else None,
+        "city": place.city if place else None,
+        "country": place.country if place else None,
+        "country_code": place.country_code if place else None,
+    }
+    saved = store.save_result(table, item_key, attributes, etag)
+    return "processed" if saved else "duplicate"
