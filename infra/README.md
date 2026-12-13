@@ -51,3 +51,12 @@ cd infra && terraform destroy
 The state bucket in `bootstrap/` has `prevent_destroy` so it is not deleted by
 accident. To remove it too, delete that lifecycle block, then
 `terraform destroy` in `bootstrap/`.
+
+## Troubleshooting
+
+- **"Provider produced inconsistent final plan … block count changed from 0 to 1"**
+  happens when an existing resource gains a nested block (such as a Lambda's
+  `environment`) whose value comes from a resource created in the same apply.
+  Run `terraform apply` again. Details: [docs/bugs/001](../docs/bugs/001-terraform-inconsistent-final-plan.md).
+- After any failed apply, run `terraform plan` to see what is still missing:
+  applies are not atomic and do not roll back.
