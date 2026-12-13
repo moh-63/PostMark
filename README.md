@@ -6,6 +6,10 @@ day-by-day timeline.
 
 > Work in progress. Architecture diagram, demo, cost and security notes coming soon.
 
+## Tech stack
+
+Serverless on AWS: FastAPI on Lambda, S3 → SQS → worker Lambda, DynamoDB, Cognito, CloudFront, Terraform and GitHub Actions. See [STACK.md](STACK.md) for each choice and why it was made.
+
 ## Repo layout
 
 | Folder      | What lives there                                        |
@@ -13,7 +17,7 @@ day-by-day timeline.
 | `api/`      | HTTP API (Lambda behind API Gateway)                    |
 | `worker/`   | Async photo processor (Lambda triggered by SQS)         |
 | `infra/`    | Terraform for all AWS resources                         |
-| `frontend/` | Plain HTML/JS + Leaflet map                             |
+| `frontend/` | Vite + plain JavaScript pages, Leaflet map              |
 | `tests/`    | pytest tests                                            |
 
 ## Local setup

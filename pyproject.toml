@@ -2,13 +2,13 @@
 name = "postmark"
 version = "0.1.0"
 description = "Travel photo journal: upload photos, see them on a map and timeline."
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 
 # Tool configuration lives here so every tool reads the same settings.
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py314"
 
 [tool.ruff.lint]
 # E/F = pycodestyle errors + pyflakes (real bugs), I = import sorting,
