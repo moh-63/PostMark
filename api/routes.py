@@ -83,7 +83,10 @@ def update_trip(trip_id: TripId, body: TripUpdate, user_id: UserId):
     changes = body.model_dump(exclude_unset=True)
     if "name" in changes and changes["name"] is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "name cannot be removed")
-    item = db.update_trip(aws.table(), user_id, str(trip_id), changes)
+    try:
+        item = db.update_trip(aws.table(), user_id, str(trip_id), changes)
+    except db.DateOrderError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from None
     if not item:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "trip not found")
     photos = _photos(db.query_all(aws.table(), user_id, f"PHOTO#{trip_id}#"))

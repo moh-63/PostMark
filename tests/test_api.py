@@ -114,6 +114,47 @@ def test_rename_and_clear_dates(api):
     assert response.json()["start_date"] is None
 
 
+# Bug 002: PATCH only checked the dates inside the request, so changing one
+# date could put it on the wrong side of the date already saved.
+@pytest.mark.parametrize(
+    ("saved", "patch"),
+    [
+        ({"start_date": "2026-07-10"}, {"end_date": "2026-07-01"}),
+        ({"end_date": "2026-07-15"}, {"start_date": "2026-07-20"}),
+        ({"start_date": "2026-07-10", "end_date": "2026-07-15"}, {"end_date": "2026-07-09"}),
+    ],
+)
+def test_patch_cannot_put_a_date_on_the_wrong_side_of_the_saved_one(api, saved, patch):
+    clients, _, _ = api
+    trip_id = make_trip(clients[ALICE], **saved)
+
+    response = clients[ALICE].patch(f"/trips/{trip_id}", json=patch)
+
+    assert response.status_code == 422
+    trip = clients[ALICE].get(f"/trips/{trip_id}").json()["trip"]
+    assert {k: trip[k] for k in saved} == saved  # nothing was changed
+
+
+def test_patch_accepts_dates_that_fit_the_saved_one(api):
+    clients, _, _ = api
+    trip_id = make_trip(clients[ALICE], start_date="2026-07-10")
+
+    response = clients[ALICE].patch(f"/trips/{trip_id}", json={"end_date": "2026-07-10"})
+
+    assert response.status_code == 200  # same day is a valid one-day trip
+    assert response.json()["end_date"] == "2026-07-10"
+
+
+def test_patch_of_a_missing_trip_is_still_404(api):
+    clients, _, _ = api
+
+    response = clients[ALICE].patch(
+        "/trips/33333333-cccc-4ccc-8ccc-333333333333", json={"end_date": "2026-07-01"}
+    )
+
+    assert response.status_code == 404
+
+
 def test_ids_that_are_not_uuids_are_rejected_before_any_lookup(api):
     clients, _, _ = api
 

@@ -62,8 +62,19 @@ def get_trip(table, user_id: str, trip_id: str) -> dict | None:
     return table.get_item(Key={"pk": _pk(user_id), "sk": f"TRIP#{trip_id}"}).get("Item")
 
 
+class DateOrderError(ValueError):
+    """The change would leave the trip ending before it starts."""
+
+
 def update_trip(table, user_id: str, trip_id: str, changes: dict) -> dict | None:
-    """SET the given fields (None removes one). Returns None if no such trip."""
+    """SET the given fields (None removes one). Returns None if no such trip.
+
+    Raises DateOrderError if a new date would land on the wrong side of the
+    date already saved (bug 002, docs/bugs/002-trip-dates-patch-validation.md).
+    The request model can only compare the dates inside one request; this
+    compares against the stored ones, inside the same atomic write, so two
+    requests at the same time cannot slip past each other.
+    """
     sets = {k: (v.isoformat() if isinstance(v, date) else v) for k, v in changes.items()}
     names = {f"#{k}": k for k in sets}
     values = {f":{k}": v for k, v in sets.items() if v is not None}
@@ -75,19 +86,38 @@ def update_trip(table, user_id: str, trip_id: str, changes: dict) -> dict | None
         parts.append("REMOVE " + ", ".join(removes))
     if not parts:
         return get_trip(table, user_id, trip_id)
+
+    # ISO dates (YYYY-MM-DD) sort as text in date order, so DynamoDB can
+    # compare them directly. If both dates are in the request, the request
+    # model has already checked them against each other.
+    conditions = ["attribute_exists(pk)"]
+    new_start, new_end = sets.get("start_date"), sets.get("end_date")
+    if new_end and "start_date" not in sets:
+        names["#start_date"] = "start_date"
+        conditions.append("(attribute_not_exists(#start_date) OR #start_date <= :end_date)")
+    if new_start and "end_date" not in sets:
+        names["#end_date"] = "end_date"
+        conditions.append("(attribute_not_exists(#end_date) OR #end_date >= :start_date)")
+
     try:
         return table.update_item(
             Key={"pk": _pk(user_id), "sk": f"TRIP#{trip_id}"},
             UpdateExpression=" ".join(parts),
-            ConditionExpression="attribute_exists(pk)",
+            ConditionExpression=" AND ".join(conditions),
             ExpressionAttributeNames=names,
             **({"ExpressionAttributeValues": values} if values else {}),
             ReturnValues="ALL_NEW",
+            # On failure, DynamoDB returns the stored item (if any): this
+            # tells "no such trip" apart from "dates out of order" without
+            # a second read.
+            ReturnValuesOnConditionCheckFailure="ALL_OLD",
         )["Attributes"]
     except ClientError as error:
-        if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
+        if error.response["Error"]["Code"] != "ConditionalCheckFailedException":
+            raise
+        if "Item" not in error.response:
             return None
-        raise
+        raise DateOrderError("end_date is before start_date") from None
 
 
 def delete_items(table, keys: list[dict]) -> None:
