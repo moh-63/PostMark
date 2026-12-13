@@ -69,8 +69,8 @@ check has a race. Two PATCH requests at the same moment (for example a new
 start date from a phone and a new end date from a laptop) could each pass the
 check against the old dates, and together still save an end before the start.
 A DynamoDB condition is checked and applied in one atomic step, so this cannot
-happen. It is the same technique the worker uses for idempotency (bug-free
-duplicates) and the upload quota uses for its counter.
+happen. It is the same technique the worker uses to make duplicate messages
+harmless, and the upload quota uses for its counter.
 
 Two details make it work:
 
