@@ -8,6 +8,10 @@ with using it as-is, both found by trying it:
    up the nearest *big* place (50k+ people); if it is close, group under it.
 2. It always answers. A photo taken mid-Atlantic returns a town in Brazil
    1,000 km away. Fix: ignore results that are too far away.
+
+Known trade-off: the 20 km rule can also group a famous small town under a
+bigger neighbour (Sintra -> Algueirao). The precise `place` is kept for
+display, and a user-editable city is a possible later improvement.
 """
 
 import math

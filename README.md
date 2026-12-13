@@ -15,6 +15,23 @@ day-by-day timeline.
 
 Delivery is at-least-once, so the worker is idempotent: a conditional write keyed on the file's ETag makes a duplicate message a no-op, and the worker only updates its own attributes so it can never overwrite the user's journal note.
 
+## API
+
+All routes need a Cognito sign-in except `/health` and the interactive docs at `/docs`.
+
+| Route | What it does |
+|---|---|
+| `GET /trips` | All trips with stats, plus one map pin per city across every trip |
+| `POST /trips` | Create a trip (name, optional dates) |
+| `GET /trips/{id}` | One trip: photos (with signed thumbnail URLs), pins, day-by-day timeline, stats |
+| `PATCH /trips/{id}` / `DELETE /trips/{id}` | Rename or change dates / delete the trip with all its photos |
+| `POST /trips/{id}/uploads` | Presigned S3 uploads for up to 50 photos (500 per user per day) |
+| `GET /trips/{id}/photos/{photo_id}` | One photo; 404 while it is still processing |
+| `DELETE /trips/{id}/photos/{photo_id}` | Delete a photo, its files and its note |
+| `DELETE /account` | Delete all data and the sign-in |
+
+Every key starts with the signed-in user's id, so another user's trip returns 404 exactly like one that does not exist. Smoke test against the deployed API: `python scripts/smoke_test_api.py`.
+
 ## Performance (measured 13 Dec 2026)
 
 Measured in AWS with `scripts/benchmark_pipeline.py`, using 12 MP phone-sized photos (3.5 MB JPEG, 2.3 MB HEIC). Worker time per photo, warm:
@@ -32,7 +49,7 @@ Throughput: 100 photos (half HEIC) queued at once drain in **65 s with 2 workers
 
 ## Tech stack
 
-Serverless on AWS: FastAPI on Lambda, S3 → SQS → worker Lambda, DynamoDB, Cognito, CloudFront, Terraform and GitHub Actions. See [STACK.md](STACK.md) for each choice and why it was made.
+Serverless on AWS: FastAPI on Lambda, S3 → SQS → worker Lambda, DynamoDB, Cognito, CloudFront (static site), Terraform and GitHub Actions. See [STACK.md](STACK.md) for each choice and why it was made.
 
 ## Repo layout
 

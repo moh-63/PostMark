@@ -15,7 +15,7 @@ flowchart LR
         direction LR
 
         subgraph EDGE["Edge"]
-            cdn["CloudFront<br/>thumbnail CDN<br/>+ static site"]
+            cdn["CloudFront<br/>static site"]
             site[("S3 web bucket<br/>HTML/JS/CSS")]
         end
 
@@ -60,9 +60,8 @@ flowchart LR
     worker == "5 · write thumbnail" ==> thumbs
     worker == "5 · conditional put<br/>(only if new)" ==> ddb
     api -- "query / update / delete" --> ddb
-    api -. "signed URLs" .-> cdn
-    cdn -- "thumbnails" --> thumbs
-    web -- "fetch thumbnails" --> cdn
+    api -. "signed GET URLs (1 h)" .-> thumbs
+    web -- "fetch thumbnails" --> thumbs
     api -.-> cw
     worker -.-> cw
 

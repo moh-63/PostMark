@@ -16,6 +16,13 @@ resource "aws_dynamodb_table" "main" {
     type = "S"
   }
 
+  # DynamoDB deletes items whose expires_at (epoch seconds) has passed, for
+  # free. Used by the daily upload counters.
+  ttl {
+    attribute_name = "expires_at"
+    enabled        = true
+  }
+
   server_side_encryption {
     enabled = true # AWS-owned key: no extra cost
   }

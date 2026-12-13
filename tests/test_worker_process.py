@@ -136,3 +136,14 @@ def test_iphone_heic_photo_is_processed(aws):
 
     assert process_upload(s3, table, BUCKET, key) == "processed"
     assert item(table)["city"] == "Lisbon"
+
+
+def test_photo_of_a_trip_deleted_during_processing_leaves_nothing_behind(aws):
+    s3, table = aws
+    upload(s3, make_jpeg())
+    # The user deletes the trip while the worker is still busy with the photo.
+    table.delete_item(Key={"pk": f"USER#{USER}", "sk": f"TRIP#{TRIP}"})
+
+    assert process_upload(s3, table, BUCKET, UPLOAD_KEY) == "trip_gone"
+    assert "Item" not in table.get_item(Key=ITEM_KEY)
+    assert "Contents" not in s3.list_objects_v2(Bucket=BUCKET)

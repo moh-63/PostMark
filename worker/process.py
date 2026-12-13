@@ -5,6 +5,7 @@ Outcomes:
     duplicate  this file was already processed (at-least-once delivery)
     rejected   not a valid image: recorded as rejected, original deleted
     gone       the original no longer exists (user deleted it before we ran)
+    trip_gone  the trip was deleted while we worked: our output is removed
     ignored    the key is not an upload key (nothing to do)
 
 Permanent problems (bad file) return an outcome; temporary ones (S3 or
@@ -86,5 +87,11 @@ def process_upload(s3, table, bucket: str, key: str, etag: str | None = None) ->
         "country": place.country if place else None,
         "country_code": place.country_code if place else None,
     }
-    saved = store.save_result(table, item_key, attributes, etag)
-    return "processed" if saved else "duplicate"
+    result = store.save_result(table, item_key, attributes, etag)
+    if result == store.TRIP_GONE:
+        # The delete already ran; remove what we just wrote so nothing is left.
+        s3.delete_object(Bucket=bucket, Key=key)
+        for thumb_key in thumb_keys.values():
+            s3.delete_object(Bucket=bucket, Key=thumb_key)
+        return "trip_gone"
+    return "processed" if result == store.SAVED else "duplicate"
