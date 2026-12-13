@@ -12,6 +12,7 @@ Usage (from the repo root, after `terraform apply`):
 
 import json
 import secrets
+import ssl
 import subprocess
 import sys
 import time
@@ -21,11 +22,17 @@ import uuid
 from pathlib import Path
 
 import boto3
+import certifi
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from tests.conftest import make_jpeg  # noqa: E402
+
+# Verify HTTPS with certifi's CA bundle. python.org's macOS Python has no
+# system certificates until "Install Certificates.command" is run, which made
+# every request fail with CERTIFICATE_VERIFY_FAILED. Verification stays on.
+TLS = ssl.create_default_context(cafile=certifi.where())
 
 
 def terraform_output(name: str) -> str:
@@ -45,7 +52,7 @@ def call(method: str, url: str, token: str | None = None, body=None) -> tuple[in
     data = json.dumps(body).encode() if body is not None else None
     request = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(request) as response:
+        with urllib.request.urlopen(request, context=TLS) as response:
             raw = response.read()
             return response.status, json.loads(raw) if raw else None
     except urllib.error.HTTPError as error:
@@ -70,7 +77,7 @@ def post_to_s3(upload: dict, data: bytes) -> int:
         headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
         method="POST",
     )
-    with urllib.request.urlopen(request) as response:
+    with urllib.request.urlopen(request, context=TLS) as response:
         return response.status
 
 
@@ -135,7 +142,7 @@ def main() -> None:
         check(status == 200 and detail["pins"][0]["city"] == "Lisbon", "trip page has a pin")
         check(detail["trip"]["stats"]["photos"] == 1, "trip stats count the photo")
 
-        with urllib.request.urlopen(photo["thumb_url"]) as response:
+        with urllib.request.urlopen(photo["thumb_url"], context=TLS) as response:
             check(response.headers["Content-Type"] == "image/jpeg", "signed thumbnail URL works")
 
         status, _ = call("DELETE", f"{api}/account", token)

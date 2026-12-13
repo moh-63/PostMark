@@ -9,4 +9,5 @@ pytest==9.2.0
 pytest-cov==7.1.0
 httpx2==2.18.1                         # used by FastAPI's TestClient
 ruff==0.17.7
+certifi==2026.11.20                    # CA certificates for scripts/ (python.org macOS builds ship none)
 pre-commit==4.7.0
