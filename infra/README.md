@@ -1,0 +1,50 @@
+# Infrastructure (Terraform)
+
+All AWS resources for PostMark. Files are split by area:
+
+| File | What it holds |
+|---|---|
+| `versions.tf` | Terraform and provider versions, S3 state backend |
+| `providers.tf` | AWS provider, default tags, the `local.name` prefix |
+| `variables.tf` | `env`, `region`, `aws_profile` |
+| `storage.tf` | Photos bucket (private) |
+| `api.tf` | API Lambda (arm64), HTTP API Gateway with throttling |
+| `outputs.tf` | API URL, bucket name |
+| `bootstrap/` | One-time: the bucket that stores the state itself |
+
+## First-time setup (once per AWS account)
+
+```bash
+# 1. Create the state bucket (this small root keeps its own local state).
+cd infra/bootstrap
+terraform init
+terraform apply            # note the state_bucket output
+
+# 2. Point the main config at it.
+cd ..
+cp backend.hcl.example backend.hcl    # then paste the bucket name in
+
+# 3. Move the existing local state into S3 (only if you applied before
+#    the backend existed). Answer "yes" to copy the state.
+terraform init -backend-config=backend.hcl -migrate-state
+# After a successful migration, the local terraform.tfstate* files can be deleted.
+```
+
+## Every deploy
+
+```bash
+scripts/build.sh                  # from the repo root: code + Linux arm64 wheels into build/
+cd infra
+terraform plan
+terraform apply
+```
+
+## Tear down
+
+```bash
+cd infra && terraform destroy
+```
+
+The state bucket in `bootstrap/` has `prevent_destroy` so it is not deleted by
+accident. To remove it too, delete that lifecycle block, then
+`terraform destroy` in `bootstrap/`.

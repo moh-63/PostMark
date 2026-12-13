@@ -1,5 +1,12 @@
-# Tools for local development and CI only. Never shipped inside a Lambda.
-pytest==8.*
-ruff==0.*
-pre-commit==4.*
-boto3==1.*
+# Everything needed to develop and test locally and in CI. Never shipped in a Lambda.
+# Install with: pip install -r requirements-dev.txt
+-r api/requirements.txt
+-r worker/requirements.txt
+
+boto3==1.44.23                         # in the Lambda runtime; needed locally
+moto[s3,sqs,dynamodb]==5.2.7           # fake AWS for unit tests
+pytest==9.2.0
+pytest-cov==7.1.0
+httpx==0.29.0                          # used by FastAPI's TestClient
+ruff==0.17.7
+pre-commit==4.7.0

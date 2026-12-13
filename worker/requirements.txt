@@ -1,0 +1,9 @@
+# Runtime dependencies of the worker Lambda. Pinned so every build is identical.
+# boto3 comes with the Lambda runtime (see api/requirements.txt).
+pillow==13.0.0          # read EXIF, make thumbnails
+pillow-heif==1.9.0      # open iPhone HEIC photos with Pillow
+reverse_geocode==1.6.6  # offline lat/lon -> city, no API key
+# reverse_geocode's own dependencies, pinned explicitly because they are the
+# biggest part of the package (they decide whether we fit in 250 MB).
+numpy==2.5.5
+scipy==1.18.1
