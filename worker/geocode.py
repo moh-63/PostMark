@@ -53,3 +53,15 @@ def _distance_km(lat: float, lon: float, result: dict) -> float:
         + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
     )
     return 6371 * 2 * math.asin(math.sqrt(a))
+
+
+def warm_up() -> None:
+    """Load the city data now instead of on the first photo.
+
+    The first lookup builds two search trees over ~150,000 places, which took
+    about 2 s in Lambda. Called at import time in the handler, so the cost
+    lands in Lambda's init phase (once per container, and init gets a full
+    CPU burst) instead of being added to the first photo's processing time.
+    """
+    reverse_geocode.get((0.0, 0.0))
+    reverse_geocode.get((0.0, 0.0), min_population=BIG_CITY_POPULATION)

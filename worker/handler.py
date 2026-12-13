@@ -8,15 +8,19 @@ bad photo would make the whole batch (up to 5 photos) be processed again.
 import json
 import logging
 import os
+import time
 from functools import cache
 from urllib.parse import unquote_plus
 
 import boto3
 
+from worker import geocode
 from worker.process import process_upload
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
+
+geocode.warm_up()  # once per container, during Lambda init
 
 
 @cache
@@ -35,9 +39,14 @@ def handler(event, context):
     for message in event.get("Records", []):
         try:
             for bucket, key, etag in _s3_objects(message["body"]):
+                started = time.perf_counter()
                 outcome = process_upload(s3, table, bucket, key, etag)
-                # Log ids and outcomes only: never GPS, places or note text.
-                logger.info("photo handled", extra={"s3_key": key, "outcome": outcome})
+                duration_ms = round((time.perf_counter() - started) * 1000)
+                # Log ids, outcome and timing only: never GPS, places or note text.
+                logger.info(
+                    "photo handled",
+                    extra={"s3_key": key, "outcome": outcome, "duration_ms": duration_ms},
+                )
         except Exception:
             logger.exception("message failed", extra={"message_id": message["messageId"]})
             failures.append({"itemIdentifier": message["messageId"]})

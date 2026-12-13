@@ -16,7 +16,7 @@ from botocore.exceptions import ClientError
 
 from worker import geocode, store
 from worker.exif import read_metadata
-from worker.images import InvalidImage, make_thumbnail, open_image
+from worker.images import InvalidImage, make_thumbnails, open_image
 from worker.keys import THUMB_SIZES, InvalidKey, parse_upload_key
 
 MAX_ORIGINAL_BYTES = 20 * 1024 * 1024  # same limit as the presigned upload policy
@@ -45,7 +45,7 @@ def process_upload(s3, table, bucket: str, key: str, etag: str | None = None) ->
     try:
         if obj["ContentLength"] > MAX_ORIGINAL_BYTES:
             raise InvalidImage("file too large")
-        image = open_image(obj["Body"].read())
+        image = open_image(obj["Body"].read(), max_side=max(THUMB_SIZES.values()))
     except InvalidImage as error:
         store.save_result(
             table, item_key, {**base, "status": "rejected", "reject_reason": str(error)}, etag
@@ -58,9 +58,8 @@ def process_upload(s3, table, bucket: str, key: str, etag: str | None = None) ->
     place = geocode.lookup(meta.lat, meta.lon) if meta.has_location else None
 
     thumb_keys, thumb_dims = {}, {}
-    for size, max_side in THUMB_SIZES.items():
-        data, thumb_dims[size] = make_thumbnail(image, max_side)
-        thumb_keys[size] = upload.thumb(size)
+    for size, (data, dims) in make_thumbnails(image, THUMB_SIZES).items():
+        thumb_keys[size], thumb_dims[size] = upload.thumb(size), dims
         s3.put_object(
             Bucket=bucket,
             Key=thumb_keys[size],

@@ -15,6 +15,21 @@ day-by-day timeline.
 
 Delivery is at-least-once, so the worker is idempotent: a conditional write keyed on the file's ETag makes a duplicate message a no-op, and the worker only updates its own attributes so it can never overwrite the user's journal note.
 
+## Performance (measured 13 Dec 2026)
+
+Measured in AWS with `scripts/benchmark_pipeline.py`, using 12 MP phone-sized photos (3.5 MB JPEG, 2.3 MB HEIC). Worker time per photo, warm:
+
+| Change | JPEG | HEIC |
+|---|---|---|
+| Baseline (1 GB) | 668 ms | 1,916 ms |
+| Decode JPEG at reduced size, small thumbnail made from the medium one | 402 ms | 1,888 ms |
+| 1,769 MB memory (one full vCPU) | **318 ms** | **1,259 ms** |
+| 3,008 MB (rejected: +66% cost for ~20% more speed) | 266 ms | 1,024 ms |
+
+The first photo on a new worker container used to take 3 s extra, mostly loading the offline city data. That now happens during Lambda's init phase, so the first JPEG takes 630 ms (init itself is ~2.6 s, once per container).
+
+Throughput: 100 photos (half HEIC) queued at once drain in **65 s with 2 workers** and **20 s with 5 workers** (4.9 photos/s). The worker runs 5 at most, leaving the rest of the account's 10 concurrent Lambdas for the API. In real use the upload from the phone is the slower part, and each pin appears as soon as its photo is done.
+
 ## Tech stack
 
 Serverless on AWS: FastAPI on Lambda, S3 → SQS → worker Lambda, DynamoDB, Cognito, CloudFront, Terraform and GitHub Actions. See [STACK.md](STACK.md) for each choice and why it was made.

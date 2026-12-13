@@ -16,3 +16,15 @@ variable "aws_profile" {
   default     = "postmark"
   nullable    = true
 }
+
+variable "worker_memory_mb" {
+  description = "Worker Lambda memory. CPU is allocated in proportion: 1769 MB = one full vCPU. Chosen by benchmark (README, Performance)."
+  type        = number
+  default     = 1769
+}
+
+variable "worker_max_concurrency" {
+  description = "Most worker Lambdas running at once (2 to 1000). Caps cost and protects the account's concurrency limit (10 on new accounts)."
+  type        = number
+  default     = 5 # leaves 5 of the account's 10 for the API
+}

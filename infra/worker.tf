@@ -152,7 +152,7 @@ resource "aws_lambda_function" "worker" {
   handler          = "worker.handler.handler"
   runtime          = "python3.14"
   architectures    = ["arm64"]
-  memory_size      = 1024 # image decoding; more memory also means more CPU
+  memory_size      = var.worker_memory_mb
   timeout          = local.worker_timeout
   s3_bucket        = aws_s3_object.worker_zip.bucket
   s3_key           = aws_s3_object.worker_zip.key
@@ -180,6 +180,6 @@ resource "aws_lambda_event_source_mapping" "uploads" {
   # Caps how many workers run at once (limits cost if someone floods uploads).
   # Used instead of reserved concurrency, which new accounts (limit 10) cannot set.
   scaling_config {
-    maximum_concurrency = 2
+    maximum_concurrency = var.worker_max_concurrency
   }
 }

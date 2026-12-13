@@ -26,7 +26,12 @@ class InvalidImage(ValueError):
     """The upload is not an image we accept. Retrying will not help."""
 
 
-def open_image(data: bytes) -> Image.Image:
+def open_image(data: bytes, max_side: int | None = None) -> Image.Image:
+    """Open and fully decode an upload, or raise InvalidImage.
+
+    max_side: the largest size we will need. For JPEGs the decoder can then
+    skip detail we would throw away anyway (see below).
+    """
     try:
         image = Image.open(io.BytesIO(data))
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as error:
@@ -38,6 +43,15 @@ def open_image(data: bytes) -> Image.Image:
     if width * height > MAX_PIXELS:
         raise InvalidImage(f"image too large: {width}x{height}")
 
+    # JPEG can be decoded directly at 1/2, 1/4 or 1/8 scale (the DCT format
+    # stores detail in layers). We only need max_side pixels, so a 12 MP
+    # photo is decoded at ~3 MP: much less CPU and memory. HEIC and PNG
+    # ignore this and decode at full size.
+    if max_side and image.format == "JPEG":
+        scale = max_side / max(width, height)
+        if scale < 1:
+            image.draft("RGB", (round(width * scale), round(height * scale)))
+
     # Decode now (not lazily later) so truncated or corrupt files fail here,
     # as a clear InvalidImage, instead of somewhere inside thumbnail code.
     try:
@@ -47,21 +61,26 @@ def open_image(data: bytes) -> Image.Image:
     return image
 
 
-def make_thumbnail(image: Image.Image, max_side: int) -> tuple[bytes, tuple[int, int]]:
-    """Return JPEG bytes no larger than max_side, plus the final size.
+def make_thumbnails(image: Image.Image, sizes: dict[str, int]) -> dict:
+    """Return {name: (jpeg_bytes, (width, height))} for each max side in sizes.
 
-    The thumbnail is written WITHOUT EXIF, so it never carries GPS: thumbnails
-    are what the browser receives, and location is private.
+    The thumbnails are written WITHOUT EXIF, so they never carry GPS:
+    thumbnails are what the browser receives, and location is private.
     """
     # Phones often store photos sideways with an "orientation" tag; apply it
     # to the pixels so the thumbnail is upright even without EXIF.
-    thumb = ImageOps.exif_transpose(image)
-    thumb = _to_rgb(thumb)
-    thumb.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+    thumb = _to_rgb(ImageOps.exif_transpose(image))
 
-    out = io.BytesIO()
-    thumb.save(out, "JPEG", quality=THUMB_QUALITY, optimize=True, progressive=True)
-    return out.getvalue(), thumb.size
+    results = {}
+    # Largest first, each made from the previous one: resizing 1600 px down to
+    # 400 px is far cheaper than resizing the full photo twice.
+    for name, max_side in sorted(sizes.items(), key=lambda item: -item[1]):
+        thumb = thumb.copy()
+        thumb.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+        out = io.BytesIO()
+        thumb.save(out, "JPEG", quality=THUMB_QUALITY, optimize=True, progressive=True)
+        results[name] = (out.getvalue(), thumb.size)
+    return results
 
 
 def _to_rgb(image: Image.Image) -> Image.Image:
