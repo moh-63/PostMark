@@ -34,7 +34,9 @@ export async function requireUser() {
   if (await isSignedIn()) return;
   const next = window.location.pathname + window.location.search;
   window.location.replace(`login.html?next=${encodeURIComponent(next)}`);
-  throw new Error("redirecting to sign in"); // stop the page script here
+  // Never resolve: the page script stops here quietly while the browser
+  // navigates away (throwing would log an uncaught error on every redirect).
+  await new Promise(() => {});
 }
 
 export async function currentEmail() {

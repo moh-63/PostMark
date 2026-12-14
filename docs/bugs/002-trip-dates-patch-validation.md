@@ -58,6 +58,7 @@ The check now also runs in the database write itself (`api/db.py`,
 ```python
 # Request changes only end_date: the saved start must not be after it.
 "(attribute_not_exists(#start_date) OR #start_date <= :end_date)"
+
 # Request changes only start_date: the saved end must not be before it.
 "(attribute_not_exists(#end_date) OR #end_date >= :start_date)"
 ```

@@ -62,6 +62,7 @@
 
   /* Depth: hard offset shadows, no blur */
   --shadow-sm: 3px 3px 0 var(--ink);
+  --shadow-lift: 5px 5px 0 var(--ink); /* hovered button: lifted further off the page */
   --shadow-md: 6px 6px 0 var(--ink);
   --shadow-photo: 10px 10px 0 var(--primary-deep);
 
@@ -96,6 +97,7 @@
     --warning: #E2B15E;
     --error: #EE8A7E;
     --shadow-sm: 3px 3px 0 #000;
+    --shadow-lift: 5px 5px 0 #000;
     --shadow-md: 6px 6px 0 #000;
     --map-tile-filter: invert(0.9) hue-rotate(180deg) saturate(0.5);
   }
@@ -132,10 +134,12 @@ a:hover { text-decoration-thickness: 2px; }
   border: var(--border); border-radius: var(--radius-pill); box-shadow: var(--shadow-sm);
   font: 700 var(--text-body)/1 var(--font-body); cursor: pointer;
   transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+/* Hover lifts the button like a card off the page (colour stays the same);
+   pressing pushes it flat. Keyboard focus gets the same lift as hover. */
+.btn:hover, .btn:focus-visible { transform: translate(-2px, -2px); box-shadow: var(--shadow-lift); }
 .btn:active { transform: translate(3px, 3px); box-shadow: none; }
 .btn:disabled { opacity: .4; box-shadow: none; cursor: not-allowed; }
 .btn--primary { background: var(--primary); color: var(--on-primary); }
-.btn--primary:hover { background: var(--primary-deep); }
 .btn--secondary { background: var(--secondary); color: var(--on-secondary); }
 .btn--quiet { background: none; border-color: transparent; box-shadow: none; color: var(--primary); }
 .btn--sm { height: 40px; padding: 0 var(--space-4); font-size: var(--text-small); }

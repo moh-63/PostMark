@@ -3,6 +3,9 @@
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
+/* `hidden` must always win: classes like .btn set display and would otherwise
+   override the browser's own [hidden] rule (found in the browser test). */
+[hidden] { display: none !important; }
 body { margin: 0; min-height: 100vh; background: var(--paper); }
 img { max-width: 100%; display: block; }
 button { font: inherit; color: inherit; }
@@ -20,8 +23,12 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--primary); }
 .btn { font: 700 var(--text-label)/1 var(--font-body); letter-spacing: var(--track-label); text-transform: uppercase;
   justify-content: center; text-decoration: none; white-space: nowrap; }
 .btn--danger { background: var(--error); color: var(--on-primary); }
+/* Quiet buttons have no card to lift: they underline and turn green instead. */
 .btn--quiet { color: var(--ink); }
-.btn--quiet:hover { text-decoration: underline; text-underline-offset: 4px; }
+.btn--quiet:hover, .btn--quiet:focus-visible { transform: none; box-shadow: none; color: var(--primary);
+  text-decoration: underline 2px; text-underline-offset: 5px; }
+.btn--quiet.is-danger:hover { color: var(--error); }
+.btn:disabled:hover { transform: none; box-shadow: none; }
 .btn--quiet.is-danger { color: var(--error); }
 .btn--block { width: 100%; }
 .icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--radius-pill);
@@ -43,12 +50,17 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--primary); }
 .wordmark em { color: var(--primary); }
 .app-nav { display: flex; gap: var(--space-2); }
 .nav-link { display: inline-flex; align-items: center; gap: var(--space-2); height: 40px; padding: 0 var(--space-4);
-  border-radius: var(--radius-pill); color: var(--ink); text-decoration: none;
+  border: 1.5px solid transparent; border-radius: var(--radius-pill); color: var(--ink); text-decoration: none;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
   font: 700 var(--text-label)/1 var(--font-body); letter-spacing: var(--track-label); text-transform: uppercase; }
-.nav-link:hover { background: var(--paper-deep); }
+/* Header links: an outlined pill on hover, the same shape as the active (filled) state. */
+.nav-link:hover, .nav-link:focus-visible { background: var(--shell); border-color: var(--ink); box-shadow: var(--shadow-sm); }
+.app-nav .nav-link.is-active:hover { box-shadow: var(--shadow-sm); }
 .app-nav .nav-link.is-active { background: var(--ink); color: var(--paper); }
 .avatar { display: grid; place-items: center; width: 44px; height: 44px; border: var(--border); border-radius: 50%;
-  background: var(--secondary); color: var(--ink); }
+  background: var(--secondary); color: var(--ink);
+  transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.avatar:hover, .avatar:focus-visible { transform: translate(-2px, -2px); box-shadow: var(--shadow-sm); }
 .tab-bar { display: none; }
 
 @media (max-width: 899px) {
@@ -58,7 +70,8 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--primary); }
     height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
     background: var(--shell); border-top: var(--border); }
   .tab-bar .nav-link { flex-direction: column; justify-content: center; height: 100%; gap: var(--space-1);
-    border-radius: 0; font-size: 0.6875rem; }
+    border-radius: 0; border: 0; font-size: 0.6875rem; }
+  .tab-bar .nav-link:hover { box-shadow: none; background: var(--paper-deep); }
   .tab-bar .nav-link.is-active { color: var(--primary); }
   main { padding-bottom: calc(var(--tabbar-h) + var(--space-6)); }
 }
@@ -116,7 +129,7 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--primary); }
 .landing-nav { position: sticky; top: var(--space-4); z-index: 10; display: flex; align-items: center; justify-content: space-between;
   margin: var(--space-4) auto 0; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
   background: var(--shell); border: var(--border); border-radius: var(--radius-pill); box-shadow: var(--shadow-sm); }
-.landing-nav__links { display: flex; align-items: center; gap: var(--space-5); }
+.landing-nav__links { display: flex; align-items: center; gap: var(--space-2); }
 .landing-nav__links a:not(.btn) { color: var(--ink); text-decoration: none; }
 .hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: var(--space-8); align-items: center;
   padding: var(--space-9) 0 var(--space-10); }
@@ -170,6 +183,7 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--primary); }
 .auth__form h1 { margin: var(--space-6) 0 var(--space-3); }
 .auth__form .muted { margin-bottom: var(--space-6); }
 .auth__switch { border-top: var(--hairline); margin-top: var(--space-5); padding-top: var(--space-4); }
+.link-btn:hover { text-decoration-thickness: 2px; }
 .link-btn { background: none; border: 0; padding: 0; color: var(--primary); text-decoration: underline; white-space: nowrap;
   text-underline-offset: 3px; cursor: pointer; }
 .row-between { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-4); }
@@ -224,10 +238,14 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--primary); }
 .day__head h2 em { margin-left: var(--space-2); }
 .day__head::after { content: ""; flex: 1; border-bottom: var(--border); transform: translateY(-6px); }
 .photo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); }
-.photo-grid > :first-child { grid-column: span 2; grid-row: span 2; }
+/* One large feature photo only when the day has enough photos around it. */
+.photo-grid--feature > :first-child { grid-column: span 2; grid-row: span 2; }
 .photo-tile { position: relative; padding: 0; border: 0; background: var(--paper-deep); border-radius: var(--radius-sm);
   aspect-ratio: 1; overflow: hidden; cursor: pointer; }
-.photo-tile img { width: 100%; height: 100%; object-fit: cover; animation: develop var(--dur-panel) var(--ease); }
+.photo-tile img { width: 100%; height: 100%; object-fit: cover; animation: develop var(--dur-panel) var(--ease);
+  transition: transform var(--dur-panel) var(--ease); }
+.photo-tile:hover img, .photo-tile:focus-visible img { transform: scale(1.04); }
+.photo-tile:hover, .photo-tile:focus-visible { outline: var(--focus-ring); outline-offset: 3px; }
 @keyframes develop { from { opacity: 0; filter: sepia(.6); } }
 .photo-tile .chip { position: absolute; left: var(--space-2); bottom: var(--space-2); background: var(--shell); }
 .rejected-note { margin-bottom: var(--space-6); }
@@ -242,7 +260,7 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--primary); }
   body[data-view="timeline"] .trip-map { display: none; }
   body[data-view="map"] .trip-days { display: none; }
   .photo-grid { grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
-  .photo-grid > :first-child { grid-column: span 3; grid-row: auto; aspect-ratio: 4 / 3; }
+  .photo-grid--feature > :first-child { grid-column: span 3; grid-row: auto; aspect-ratio: 4 / 3; }
 }
 
 /* Photo panel: side panel on desktop, bottom sheet on mobile (PAGES.md). */
@@ -250,7 +268,8 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--primary); }
   grid-template-columns: 1fr var(--panel-w); background: var(--ink); }
 .photo-panel[hidden] { display: none; }
 .photo-panel__stage { position: relative; display: grid; place-items: center; padding: var(--space-7); }
-.photo-panel__stage img { max-height: calc(100vh - var(--appbar-h) - 2 * var(--space-7)); width: auto; background: var(--shell);
+.photo-panel__stage img { max-height: calc(100vh - var(--appbar-h) - 2 * var(--space-7)); max-width: 100%; width: auto; height: auto;
+  object-fit: contain; background: var(--shell);
   padding: var(--space-3); border-radius: var(--radius-sm); }
 .photo-panel__count { position: absolute; top: var(--space-5); left: var(--space-5); padding: var(--space-1) var(--space-3);
   background: var(--shell); border-radius: var(--radius-pill); }

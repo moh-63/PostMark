@@ -128,7 +128,9 @@ function render() {
       return el(
         "li",
         { class: "queue-item" },
-        thumb ? el("img", { class: "queue-item__thumb", src: thumb, alt: "" }) : el("span", { class: "queue-item__thumb" }),
+        thumb
+          ? el("img", { class: "queue-item__thumb", src: thumb, alt: "", onerror: (e) => e.target.replaceWith(el("span", { class: "queue-item__thumb" })) })
+          : el("span", { class: "queue-item__thumb" }),
         el(
           "div",
           {},

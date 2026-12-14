@@ -8,7 +8,7 @@ const WORLD = [[-50, -150], [70, 160]];
 
 export function createMap(container, { interactive = true } = {}) {
   const map = L.map(container, {
-    zoomControl: interactive,
+    zoomControl: false, // added top-right below, where the wireframes have it
     dragging: interactive,
     scrollWheelZoom: false, // the page scrolls; zoom with the buttons or pinch
     attributionControl: true,
@@ -19,6 +19,7 @@ export function createMap(container, { interactive = true } = {}) {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     className: "map-tiles", // softened with --map-tile-filter in CSS
   }).addTo(map);
+  if (interactive) L.control.zoom({ position: "topright" }).addTo(map);
   map.fitBounds(WORLD);
   return map;
 }

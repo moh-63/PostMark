@@ -67,6 +67,15 @@ def test_health_is_public(api):
     assert clients[None].get("/health").json()["status"] == "ok"
 
 
+def test_cors_preflight_succeeds_without_a_sign_in(api):
+    # Bug 003: browsers send OPTIONS without the token before every call.
+    clients, _, _ = api
+
+    response = clients[None].options("/trips/33333333-cccc-4ccc-8ccc-333333333333/uploads")
+
+    assert response.status_code == 204
+
+
 def test_routes_need_a_signed_in_user(api):
     clients, _, _ = api
 

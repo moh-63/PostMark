@@ -103,8 +103,8 @@ resource "aws_apigatewayv2_api" "main" {
   name          = "${local.name}-api"
   protocol_type = "HTTP"
 
-  # API Gateway answers browser CORS preflight (OPTIONS) requests itself,
-  # before the authorizer, so only listed origins can call the API from JS.
+  # CORS: only listed origins may call the API from a browser. Preflight
+  # (OPTIONS) requests are answered by the "preflight" route below.
   cors_configuration {
     allow_origins = local.allowed_origins
     allow_methods = ["GET", "POST", "PATCH", "DELETE"]
@@ -150,6 +150,19 @@ resource "aws_apigatewayv2_route" "public" {
   for_each  = toset(["GET /health", "GET /docs", "GET /openapi.json"])
   api_id    = aws_apigatewayv2_api.main.id
   route_key = each.value
+  target    = "integrations/${aws_apigatewayv2_integration.api.id}"
+}
+
+# CORS preflight: browsers send OPTIONS before every cross-origin call, and
+# never with the Authorization header. Without this route, OPTIONS falls
+# into $default, the JWT authorizer answers 401, and the browser blocks every
+# API call (bug 003, docs/bugs/003-cors-preflight-blocked-by-authorizer.md).
+# No authorizer. It needs the integration (a route without one is ignored
+# and OPTIONS falls into $default again); FastAPI answers 204 and API
+# Gateway adds the CORS headers from the configuration above.
+resource "aws_apigatewayv2_route" "preflight" {
+  api_id    = aws_apigatewayv2_api.main.id
+  route_key = "OPTIONS /{proxy+}"
   target    = "integrations/${aws_apigatewayv2_integration.api.id}"
 }
 

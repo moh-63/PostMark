@@ -13,13 +13,13 @@ currentEmail().then((email) => {
 });
 
 api.listTrips().then(({ trips, stats }) => {
-  const stat = (value, label) => el("div", {}, el("strong", {}, value), el("span", { class: "mono" }, label));
+  const stat = (value, one, many) => el("div", {}, el("strong", {}, value), el("span", { class: "mono" }, value === 1 ? one : many));
   mount(
     document.getElementById("stats"),
-    stat(trips.length, "Trips"),
-    stat(stats.photos, "Photos"),
-    stat(stats.cities, "Cities"),
-    stat(stats.countries, "Countries"),
+    stat(trips.length, "Trip", "Trips"),
+    stat(stats.photos, "Photo", "Photos"),
+    stat(stats.cities, "City", "Cities"),
+    stat(stats.countries, "Country", "Countries"),
   );
 });
 

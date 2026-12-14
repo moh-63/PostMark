@@ -10,7 +10,7 @@ import { confirmDialog, loading, rememberTrip, renderAppBar, showError } from ".
 import { createMap, fitPins, L, pinIcon } from "../map.js";
 
 await requireUser();
-renderAppBar("map");
+renderAppBar(param("view") === "map" ? "map" : "trips");
 
 const tripId = param("id");
 const root = document.getElementById("trip");
@@ -124,7 +124,7 @@ function days() {
           el("h2", {}, ...title),
           el("p", { class: "mono" }, [day.date && formatDay(day.date), cities.join(" → "), plural(dayPhotos.length, "photo")].filter(Boolean).join(" · ")),
         ),
-        el("div", { class: "photo-grid" }, dayPhotos.map(photoTile)),
+        el("div", { class: `photo-grid${dayPhotos.length >= 5 ? " photo-grid--feature" : ""}` }, dayPhotos.map(photoTile)),
       );
     }),
   ];
@@ -182,7 +182,8 @@ function openPhoto(index) {
       { class: "photo-panel__stage" },
       el("p", { class: "photo-panel__count mono" }, `${index + 1} / ${photos.length}`),
       navButton("prev", ArrowLeft, "Previous photo", index - 1),
-      el("img", { src: photo.image_url, alt: describe(photo) }),
+      // width/height reserve the space before the image loads (no layout jump).
+      el("img", { src: photo.image_url, alt: describe(photo), width: photo.width, height: photo.height }),
       navButton("next", ArrowRight, "Next photo", index + 1),
     ),
     el(
