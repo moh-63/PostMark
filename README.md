@@ -76,6 +76,18 @@ pytest
 
 Deploying: see [infra/README.md](infra/README.md).
 
+### Frontend
+
+```bash
+nvm use                       # Node 22.24 (from .nvmrc); Vite 8 needs 22.12+
+scripts/frontend_env.sh       # writes frontend/.env.local from the Terraform outputs
+cd frontend && npm ci
+npm run dev                   # http://localhost:5173, talks to the deployed API
+npm test                      # Vitest
+```
+
+Deploy the site with `scripts/deploy_frontend.sh` (tests, build, upload to S3; the URL is printed).
+
 ## Security considerations
 
 _To be written (see project rules: no secrets in git, private-by-default photos,

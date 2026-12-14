@@ -190,7 +190,9 @@ def test_uploaded_photo_appears_on_the_trip_with_pin_timeline_and_stats(api):
     }
     photo = body["photos"][0]
     assert "X-Amz-Signature" in photo["thumb_url"] and "/thumbs/" in photo["thumb_url"]
-    assert clients[ALICE].get("/trips").json()["stats"]["photos"] == 2
+    listing = clients[ALICE].get("/trips").json()
+    assert listing["stats"]["photos"] == 2
+    assert all(pin["trip_ids"] == [trip_id] for pin in listing["pins"])
 
 
 def test_photo_is_404_until_processed(api):

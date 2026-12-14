@@ -22,3 +22,15 @@ output "user_pool_id" {
 output "user_pool_client_id" {
   value = aws_cognito_user_pool_client.web.id
 }
+
+output "site_url" {
+  value = "https://${aws_cloudfront_distribution.site.domain_name}"
+}
+
+output "site_bucket" {
+  value = aws_s3_bucket.site.bucket
+}
+
+output "site_distribution_id" {
+  value = aws_cloudfront_distribution.site.id
+}

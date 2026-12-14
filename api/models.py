@@ -18,7 +18,7 @@ class _Dates(BaseModel):
     @model_validator(mode="after")
     def end_after_start(self):
         if self.start_date and self.end_date and self.end_date < self.start_date:
-            raise ValueError("end_date is before start_date")
+            raise ValueError("the trip ends before it starts")
         return self
 
 
@@ -69,6 +69,7 @@ class Pin(BaseModel):
     lon: float
     count: int
     photo_ids: list[str]
+    trip_ids: list[str]  # lets the My trips map zoom to one trip's pins
     thumb_url: str | None = None
 
 

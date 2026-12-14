@@ -106,7 +106,7 @@ resource "aws_apigatewayv2_api" "main" {
   # API Gateway answers browser CORS preflight (OPTIONS) requests itself,
   # before the authorizer, so only listed origins can call the API from JS.
   cors_configuration {
-    allow_origins = var.allowed_origins
+    allow_origins = local.allowed_origins
     allow_methods = ["GET", "POST", "PATCH", "DELETE"]
     allow_headers = ["authorization", "content-type"]
     max_age       = 3600

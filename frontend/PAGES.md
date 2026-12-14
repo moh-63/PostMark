@@ -30,6 +30,8 @@ All frames live on the Figma page "Pages · desktop + mobile (Court Green)", one
 
 Decided by Moh on 13 Dec 2026: build the 8 core pages plus the recap page.
 
+Built in PR 4 (14 Dec 2026): landing, sign in, my trips, trip (with photo panel), upload, account, 404. Shared trip and recap are stretch goals (PR 7) because the API has no sharing yet. Left out of the built pages until the API supports them: search, camera details, "move pin", journal notes and display name.
+
 ## Navigation
 
 - Desktop app bar: wordmark (→ My trips), My trips, Upload, Account.

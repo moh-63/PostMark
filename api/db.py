@@ -117,7 +117,7 @@ def update_trip(table, user_id: str, trip_id: str, changes: dict) -> dict | None
             raise
         if "Item" not in error.response:
             return None
-        raise DateOrderError("end_date is before start_date") from None
+        raise DateOrderError("the trip ends before it starts") from None
 
 
 def delete_items(table, keys: list[dict]) -> None:

@@ -20,6 +20,8 @@ There is one primary color, green, and one accent, clay. Each color has one job.
 | `--line` | #D3C9B3 | #34302A | Hairlines, dividers, input borders at rest |
 | `--primary` | #1E4634 | #8DBF9F | Court green: primary buttons, links, active nav, selected pin, italic accent word |
 | `--primary-deep` | #12301F | #0B1A12 | Hover/pressed primary, photo shadow, band sections |
+| `--on-deep` | #FBF8F1 | #EDE6D6 | Text on `--primary-deep` bands (light in both modes; added 14 Dec after a dark-mode contrast bug) |
+| `--on-deep-accent` | #E2C98F | #E2C98F | The accent word on `--primary-deep` bands |
 | `--map` | #D5E0D3 | #22352A | Map land tint, info backgrounds |
 | `--accent` | #A6482A | #E0855F | Clay: stamps, postmark dates, "new" markers. Never a button |
 | `--secondary` | #E2C98F | #4A4232 | Secondary button fill (straw), highlights |
