@@ -271,3 +271,6 @@ CLAUDE.md
 # --- Frontend (Vite) ---
 node_modules/
 .vite/
+
+# --- Terraform backend config (names an account-specific bucket) ---
+infra/backend.hcl

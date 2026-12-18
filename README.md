@@ -17,7 +17,8 @@ Serverless on AWS: FastAPI on Lambda, S3 → SQS → worker Lambda, DynamoDB, Co
 |-------------|---------------------------------------------------------|
 | `api/`      | HTTP API (Lambda behind API Gateway)                    |
 | `worker/`   | Async photo processor (Lambda triggered by SQS)         |
-| `infra/`    | Terraform for all AWS resources                         |
+| `infra/`    | Terraform for all AWS resources ([infra/README.md](infra/README.md)) |
+| `scripts/`  | `build.sh`: Lambda packages with Linux arm64 wheels     |
 | `frontend/` | Vite + plain JavaScript pages, Leaflet map              |
 | `tests/`    | pytest tests                                            |
 
@@ -32,6 +33,8 @@ pre-commit install                 # block commits that contain secrets
 ruff check .
 pytest
 ```
+
+Deploying: see [infra/README.md](infra/README.md).
 
 ## Security considerations
 
