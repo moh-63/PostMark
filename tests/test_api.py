@@ -67,6 +67,15 @@ def test_health_is_public(api):
     assert clients[None].get("/health").json()["status"] == "ok"
 
 
+def test_cors_preflight_succeeds_without_a_sign_in(api):
+    # Bug 003: browsers send OPTIONS without the token before every call.
+    clients, _, _ = api
+
+    response = clients[None].options("/trips/33333333-cccc-4ccc-8ccc-333333333333/uploads")
+
+    assert response.status_code == 204
+
+
 def test_routes_need_a_signed_in_user(api):
     clients, _, _ = api
 
@@ -190,7 +199,9 @@ def test_uploaded_photo_appears_on_the_trip_with_pin_timeline_and_stats(api):
     }
     photo = body["photos"][0]
     assert "X-Amz-Signature" in photo["thumb_url"] and "/thumbs/" in photo["thumb_url"]
-    assert clients[ALICE].get("/trips").json()["stats"]["photos"] == 2
+    listing = clients[ALICE].get("/trips").json()
+    assert listing["stats"]["photos"] == 2
+    assert all(pin["trip_ids"] == [trip_id] for pin in listing["pins"])
 
 
 def test_photo_is_404_until_processed(api):

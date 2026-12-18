@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="PostMark: a travel photo journal. Every photo, back where it was taken.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Upload · PostMark</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23A6482A' stroke-width='2' stroke-dasharray='3 2'/%3E%3Ctext x='16' y='21' font-size='14' text-anchor='middle' font-family='serif' fill='%231E4634'%3EP%3C/text%3E%3C/svg%3E">
+  <script type="module" src="/src/pages/upload.js"></script>
+</head>
+<body>
+  <a class="visually-hidden" href="#main">Skip to content</a>
+  <header id="app-bar" class="app-bar"></header>
+  <main id="main" class="wrap">
+    <div class="page-head">
+      <div>
+        <p class="label eyebrow">New upload</p>
+        <h1>Add photos to a <em>trip</em></h1>
+      </div>
+      <label class="field">
+        <span class="field__label">Trip</span>
+        <select class="input" id="trip-select" required></select>
+      </label>
+    </div>
+    <div class="upload-layout">
+      <div class="dropzone" id="dropzone">
+        <div class="airmail" aria-hidden="true"></div>
+        <div class="dropzone__inner">
+          <span class="dropzone__icon" data-icon="Upload"></span>
+          <h2>Drop photos here</h2>
+          <p class="muted">JPG, HEIC or PNG, up to 20 MB each. We read the location and date from each photo
+            and keep the originals private.</p>
+          <label class="btn btn--secondary">
+            Choose files
+            <input type="file" id="file-input" class="visually-hidden" multiple
+                   accept="image/jpeg,image/png,image/heic,.heic,.jpg,.jpeg,.png">
+          </label>
+        </div>
+      </div>
+      <section class="queue card" aria-labelledby="queue-title">
+        <div class="row-between">
+          <h2 id="queue-title">Upload queue</h2>
+          <p class="mono" id="queue-count" aria-live="polite"></p>
+        </div>
+        <ul class="queue__list" id="queue-list"></ul>
+        <p class="muted" id="queue-empty">Photos you add will appear here.</p>
+        <div class="queue__actions">
+          <button class="btn btn--quiet" type="button" id="cancel" hidden>Cancel</button>
+          <a class="btn btn--primary" id="view-trip" hidden>View trip</a>
+        </div>
+      </section>
+    </div>
+  </main>
+  <nav id="tab-bar" class="tab-bar" aria-label="Main"></nav>
+</body>
+</html>

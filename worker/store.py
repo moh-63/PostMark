@@ -19,6 +19,8 @@ Two rules make the worker safe under SQS's at-least-once delivery:
    never get a photo back.
 """
 
+import random
+import time
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -75,6 +77,12 @@ def already_processed(table, key: dict, etag: str) -> bool:
 
 SAVED, DUPLICATE, TRIP_GONE = "saved", "duplicate", "trip_gone"
 
+# Retries for transaction conflicts (bug 004): pauses of up to 0.1, 0.2, 0.4,
+# ... seconds, at most ~3 s in total, well inside the 60 s function timeout.
+CONFLICT_ATTEMPTS = 6
+CONFLICT_BASE_DELAY = 0.05
+_sleep = time.sleep  # replaced in tests
+
 
 def save_result(table, key: dict, attributes: dict, etag: str) -> str:
     """Write the worker's attributes. Returns SAVED, DUPLICATE or TRIP_GONE.
@@ -107,45 +115,54 @@ def save_result(table, key: dict, attributes: dict, etag: str) -> str:
         update += " REMOVE " + ", ".join(f"#{n}" for n in to_remove)
 
     trip_key = {"pk": key["pk"], "sk": f"TRIP#{attributes['trip_id']}"}
+    transact_items = [
+        {
+            "ConditionCheck": {
+                "TableName": table.name,
+                "Key": trip_key,
+                "ConditionExpression": "attribute_exists(pk)",
+            }
+        },
+        {
+            "Update": {
+                "TableName": table.name,
+                "Key": key,
+                "UpdateExpression": update,
+                # Proceed unless this exact file was already processed
+                # by this version.
+                "ConditionExpression": (
+                    "attribute_not_exists(#source_etag) OR #source_etag <> :source_etag"
+                    " OR #processor_version < :version"
+                ),
+                "ExpressionAttributeNames": names,
+                "ExpressionAttributeValues": expression_values,
+            }
+        },
+    ]
+
     client = table.meta.client  # the resource's client still converts Python types
-    try:
-        client.transact_write_items(
-            TransactItems=[
-                {
-                    "ConditionCheck": {
-                        "TableName": table.name,
-                        "Key": trip_key,
-                        "ConditionExpression": "attribute_exists(pk)",
-                    }
-                },
-                {
-                    "Update": {
-                        "TableName": table.name,
-                        "Key": key,
-                        "UpdateExpression": update,
-                        # Proceed unless this exact file was already processed
-                        # by this version.
-                        "ConditionExpression": (
-                            "attribute_not_exists(#source_etag) OR #source_etag <> :source_etag"
-                            " OR #processor_version < :version"
-                        ),
-                        "ExpressionAttributeNames": names,
-                        "ExpressionAttributeValues": expression_values,
-                    }
-                },
-            ]
-        )
-    except ClientError as error:
-        if error.response["Error"]["Code"] != "TransactionCanceledException":
-            raise
-        # One reason per item, in order: [trip check, photo update].
-        reasons = [r.get("Code") for r in error.response.get("CancellationReasons", [])]
-        if reasons[:1] == ["ConditionalCheckFailed"]:
-            return TRIP_GONE
-        if reasons[1:2] == ["ConditionalCheckFailed"]:
-            return DUPLICATE
-        raise  # e.g. a conflicting transaction: temporary, let SQS retry
-    return SAVED
+    for attempt in range(1, CONFLICT_ATTEMPTS + 1):
+        try:
+            client.transact_write_items(TransactItems=transact_items)
+            return SAVED
+        except ClientError as error:
+            if error.response["Error"]["Code"] != "TransactionCanceledException":
+                raise
+            # One reason per item, in order: [trip check, photo update].
+            reasons = [r.get("Code") for r in error.response.get("CancellationReasons", [])]
+            if reasons[:1] == ["ConditionalCheckFailed"]:
+                return TRIP_GONE
+            if reasons[1:2] == ["ConditionalCheckFailed"]:
+                return DUPLICATE
+            if "TransactionConflict" not in reasons or attempt == CONFLICT_ATTEMPTS:
+                raise  # SQS retries the message later (bug 004: that took 6 minutes)
+            # Bug 004: photos of the same trip saved at the same moment all
+            # check the same TRIP item, and DynamoDB cancels colliding
+            # transactions. The collision lasts milliseconds, so retry now,
+            # after an exponentially growing, randomised ("jittered") pause
+            # that spreads the colliding writers apart.
+            _sleep(random.uniform(0, CONFLICT_BASE_DELAY * 2**attempt))
+    raise AssertionError("unreachable")
 
 
 def _to_dynamo(value):

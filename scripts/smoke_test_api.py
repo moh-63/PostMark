@@ -110,6 +110,25 @@ def main() -> None:
 
         status, _ = call("GET", f"{api}/health")
         check(status == 200, "GET /health is public")
+
+        # Bug 003: browsers send a CORS preflight (OPTIONS, no token) before
+        # every call. Scripts never do, so check it explicitly.
+        site = terraform_output("site_url")
+        preflight = urllib.request.Request(
+            f"{api}/trips",
+            method="OPTIONS",
+            headers={
+                "Origin": site,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type",
+            },
+        )
+        with urllib.request.urlopen(preflight, context=TLS) as response:
+            allowed = response.headers.get("Access-Control-Allow-Origin")
+            check(
+                response.status == 204 and allowed == site,
+                "CORS preflight from the site is allowed",
+            )
         status, _ = call("GET", f"{api}/trips")
         check(status == 401, "GET /trips without a token is refused by API Gateway")
         status, _ = call("GET", f"{api}/trips", token="not.a.jwt")

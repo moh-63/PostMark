@@ -38,7 +38,7 @@ The rule "end date is not before start date" was only in the **request model**
 @model_validator(mode="after")
 def end_after_start(self):
     if self.start_date and self.end_date and self.end_date < self.start_date:
-        raise ValueError("end_date is before start_date")
+        raise ValueError("the trip ends before it starts")
 ```
 
 A request model only sees the request. For `POST /trips` that is the whole
@@ -58,11 +58,12 @@ The check now also runs in the database write itself (`api/db.py`,
 ```python
 # Request changes only end_date: the saved start must not be after it.
 "(attribute_not_exists(#start_date) OR #start_date <= :end_date)"
+
 # Request changes only start_date: the saved end must not be before it.
 "(attribute_not_exists(#end_date) OR #end_date >= :start_date)"
 ```
 
-The API answers `422 end_date is before start_date` and nothing is saved.
+The API answers `422 The trip ends before it starts` and nothing is saved.
 
 **Why in the write, not "read the trip, compare, then write":** a read-then-write
 check has a race. Two PATCH requests at the same moment (for example a new

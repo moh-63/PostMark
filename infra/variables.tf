@@ -30,7 +30,7 @@ variable "worker_max_concurrency" {
 }
 
 variable "allowed_origins" {
-  description = "Web origins allowed to call the API and upload to S3 (CORS). The CloudFront site is added in the frontend PR."
+  description = "Extra web origins allowed to call the API and upload to S3 (CORS). The CloudFront site is always allowed."
   type        = list(string)
   default     = ["http://localhost:5173"] # Vite dev server
 }

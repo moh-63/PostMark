@@ -1,7 +1,8 @@
 /* PostMark design tokens · v1 layout · Court Green palette (13 Dec 2026)
    See DESIGN.md for roles. Pages use these variables, never raw values. */
 
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Karla:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap");
+/* Fonts are self-hosted from @fontsource packages (imported in src/base.js):
+   no request to Google from users' browsers, and a stricter CSP. */
 
 :root {
   color-scheme: light dark;
@@ -16,6 +17,8 @@
   --primary: #1E4634;      /* court green: actions, links, selection */
   --primary-deep: #12301F;
   --on-primary: #FBF8F1;
+  --on-deep: #FBF8F1;         /* text on --primary-deep bands: light in both modes */
+  --on-deep-accent: #E2C98F;  /* accent word on --primary-deep bands */
   --map: #D5E0D3;
   --accent: #A6482A;       /* clay: stamps and postmarks only */
   --secondary: #E2C98F;    /* straw: secondary button */
@@ -25,7 +28,7 @@
   --error: #A8322A;
 
   /* Typography */
-  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-display: "Fraunces Variable", "Fraunces", Georgia, "Times New Roman", serif;
   --font-body: "Karla", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 
@@ -59,6 +62,7 @@
 
   /* Depth: hard offset shadows, no blur */
   --shadow-sm: 3px 3px 0 var(--ink);
+  --shadow-lift: 5px 5px 0 var(--ink); /* hovered button: lifted further off the page */
   --shadow-md: 6px 6px 0 var(--ink);
   --shadow-photo: 10px 10px 0 var(--primary-deep);
 
@@ -83,6 +87,8 @@
     --primary: #8DBF9F;
     --primary-deep: #0B1A12;
     --on-primary: #161512;
+    --on-deep: #EDE6D6;
+    --on-deep-accent: #E2C98F;
     --map: #22352A;
     --accent: #E0855F;
     --secondary: #4A4232;
@@ -91,6 +97,7 @@
     --warning: #E2B15E;
     --error: #EE8A7E;
     --shadow-sm: 3px 3px 0 #000;
+    --shadow-lift: 5px 5px 0 #000;
     --shadow-md: 6px 6px 0 #000;
     --map-tile-filter: invert(0.9) hue-rotate(180deg) saturate(0.5);
   }
@@ -127,10 +134,12 @@ a:hover { text-decoration-thickness: 2px; }
   border: var(--border); border-radius: var(--radius-pill); box-shadow: var(--shadow-sm);
   font: 700 var(--text-body)/1 var(--font-body); cursor: pointer;
   transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+/* Hover lifts the button like a card off the page (colour stays the same);
+   pressing pushes it flat. Keyboard focus gets the same lift as hover. */
+.btn:hover, .btn:focus-visible { transform: translate(-2px, -2px); box-shadow: var(--shadow-lift); }
 .btn:active { transform: translate(3px, 3px); box-shadow: none; }
 .btn:disabled { opacity: .4; box-shadow: none; cursor: not-allowed; }
 .btn--primary { background: var(--primary); color: var(--on-primary); }
-.btn--primary:hover { background: var(--primary-deep); }
 .btn--secondary { background: var(--secondary); color: var(--on-secondary); }
 .btn--quiet { background: none; border-color: transparent; box-shadow: none; color: var(--primary); }
 .btn--sm { height: 40px; padding: 0 var(--space-4); font-size: var(--text-small); }

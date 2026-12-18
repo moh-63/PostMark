@@ -20,6 +20,8 @@ There is one primary color, green, and one accent, clay. Each color has one job.
 | `--line` | #D3C9B3 | #34302A | Hairlines, dividers, input borders at rest |
 | `--primary` | #1E4634 | #8DBF9F | Court green: primary buttons, links, active nav, selected pin, italic accent word |
 | `--primary-deep` | #12301F | #0B1A12 | Hover/pressed primary, photo shadow, band sections |
+| `--on-deep` | #FBF8F1 | #EDE6D6 | Text on `--primary-deep` bands (light in both modes; added 14 Dec after a dark-mode contrast bug) |
+| `--on-deep-accent` | #E2C98F | #E2C98F | The accent word on `--primary-deep` bands |
 | `--map` | #D5E0D3 | #22352A | Map land tint, info backgrounds |
 | `--accent` | #A6482A | #E0855F | Clay: stamps, postmark dates, "new" markers. Never a button |
 | `--secondary` | #E2C98F | #4A4232 | Secondary button fill (straw), highlights |
@@ -87,7 +89,10 @@ Keep text columns at 680px max (about 65 characters).
   - `--shadow-sm` is 3px 3px 0 ink (buttons, chips).
   - `--shadow-md` is 6px 6px 0 ink (cards, the open panel).
   - `--shadow-photo` is 10px 10px 0 primary-deep (hero and postcard photos only).
+- Hovering a button lifts it 2px up and left and grows its shadow to `--shadow-lift` (5px), like a card lifted off the page. Its colour does not change. Keyboard focus gets the same lift. (Changed 14 Dec: hover used to darken primary buttons to near-black.)
 - Pressing a button removes its shadow and moves it 3px down and right.
+- Quiet buttons have no card to lift: on hover they turn green and underline.
+- Header links show an outlined pill with `--shadow-sm` on hover, the same shape as the filled active state.
 - Tilt: postcards can rotate ±1.5° on marketing pages only. Inside the app nothing is tilted, so the map and lists stay easy to scan.
 
 ## 5. Components

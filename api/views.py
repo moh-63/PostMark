@@ -59,6 +59,7 @@ def pins(photos: list[Photo]) -> list[Pin]:
             lon=round(sum(p.lon for p in group) / len(group), 5),
             count=len(group),
             photo_ids=[p.photo_id for p in group],
+            trip_ids=sorted({p.trip_id for p in group}),
             thumb_url=group[0].thumb_url,
         )
         for (city, code), group in groups.items()
