@@ -1,4 +1,5 @@
-# API Lambda behind an HTTP API Gateway.
+# API Lambda (FastAPI + Mangum) behind an HTTP API Gateway with a Cognito
+# JWT authorizer.
 # Build first: scripts/build.sh api   (fills build/api with code + arm64 wheels)
 
 data "archive_file" "api" {
@@ -25,6 +26,48 @@ resource "aws_iam_role_policy_attachment" "api_logs" {
 }
 
 # Created explicitly so logs expire; Lambda's auto-created groups keep logs forever.
+# Least privilege: only this user-data bucket, table and user pool.
+resource "aws_iam_role_policy" "api" {
+  role = aws_iam_role.api.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        # PutObject on uploads/ is what the presigned POST is signed with.
+        Effect   = "Allow"
+        Action   = ["s3:PutObject", "s3:DeleteObject"]
+        Resource = "${aws_s3_bucket.photos.arn}/uploads/*"
+      },
+      {
+        # GetObject on thumbs/ is what signed thumbnail URLs are signed with.
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:DeleteObject"]
+        Resource = "${aws_s3_bucket.photos.arn}/thumbs/*"
+      },
+      {
+        # Listing is needed to delete a trip's or account's files by prefix.
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = aws_s3_bucket.photos.arn
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem",
+          "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:BatchWriteItem",
+        ]
+        Resource = aws_dynamodb_table.main.arn
+      },
+      {
+        # "Delete my account" removes the sign-in too.
+        Effect   = "Allow"
+        Action   = ["cognito-idp:AdminDeleteUser"]
+        Resource = aws_cognito_user_pool.main.arn
+      },
+    ]
+  })
+}
+
 resource "aws_cloudwatch_log_group" "api" {
   name              = "/aws/lambda/${local.name}-api"
   retention_in_days = 14
@@ -33,13 +76,21 @@ resource "aws_cloudwatch_log_group" "api" {
 resource "aws_lambda_function" "api" {
   function_name    = "${local.name}-api"
   role             = aws_iam_role.api.arn
-  handler          = "api.handler.handler"
+  handler          = "api.main.handler"
   runtime          = "python3.14"
   architectures    = ["arm64"] # Graviton: ~20% cheaper than x86
-  memory_size      = 256
+  memory_size      = 512       # FastAPI cold start is ~2x faster than at 256 MB
   timeout          = 10
   filename         = data.archive_file.api.output_path
   source_code_hash = data.archive_file.api.output_base64sha256
+
+  environment {
+    variables = {
+      PHOTOS_BUCKET = aws_s3_bucket.photos.bucket
+      TABLE_NAME    = aws_dynamodb_table.main.name
+      USER_POOL_ID  = aws_cognito_user_pool.main.id
+    }
+  }
 
   # Lambda writes each log line as JSON, filterable in Logs Insights.
   logging_config {
@@ -51,6 +102,28 @@ resource "aws_lambda_function" "api" {
 resource "aws_apigatewayv2_api" "main" {
   name          = "${local.name}-api"
   protocol_type = "HTTP"
+
+  # API Gateway answers browser CORS preflight (OPTIONS) requests itself,
+  # before the authorizer, so only listed origins can call the API from JS.
+  cors_configuration {
+    allow_origins = var.allowed_origins
+    allow_methods = ["GET", "POST", "PATCH", "DELETE"]
+    allow_headers = ["authorization", "content-type"]
+    max_age       = 3600
+  }
+}
+
+# Verifies the Cognito access token (signature, expiry, issuer, client id)
+# before the Lambda runs. Invalid or missing token -> 401, Lambda never called.
+resource "aws_apigatewayv2_authorizer" "cognito" {
+  api_id           = aws_apigatewayv2_api.main.id
+  name             = "cognito"
+  authorizer_type  = "JWT"
+  identity_sources = ["$request.header.Authorization"]
+  jwt_configuration {
+    issuer   = "https://cognito-idp.${var.region}.amazonaws.com/${aws_cognito_user_pool.main.id}"
+    audience = [aws_cognito_user_pool_client.web.id]
+  }
 }
 
 resource "aws_apigatewayv2_stage" "default" {
@@ -72,10 +145,23 @@ resource "aws_apigatewayv2_integration" "api" {
   payload_format_version = "2.0"
 }
 
-resource "aws_apigatewayv2_route" "hello" {
+# Public routes: health check and the interactive API docs.
+resource "aws_apigatewayv2_route" "public" {
+  for_each  = toset(["GET /health", "GET /docs", "GET /openapi.json"])
   api_id    = aws_apigatewayv2_api.main.id
-  route_key = "GET /hello"
+  route_key = each.value
   target    = "integrations/${aws_apigatewayv2_integration.api.id}"
+}
+
+# Everything else requires a valid sign-in. $default catches every other
+# method and path, so a new FastAPI route is protected without touching
+# Terraform: secure by default.
+resource "aws_apigatewayv2_route" "private" {
+  api_id             = aws_apigatewayv2_api.main.id
+  route_key          = "$default"
+  target             = "integrations/${aws_apigatewayv2_integration.api.id}"
+  authorization_type = "JWT"
+  authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
 }
 
 resource "aws_lambda_permission" "api_gateway" {

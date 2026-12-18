@@ -3,7 +3,7 @@ from urllib.parse import quote_plus
 
 import pytest
 
-from tests.conftest import BUCKET, UPLOAD_KEY, make_jpeg
+from tests.conftest import BUCKET, PHOTO, TRIP, UPLOAD_KEY, USER, make_jpeg
 from worker import handler as worker_handler
 
 
@@ -49,4 +49,4 @@ def test_url_encoded_keys_are_decoded(aws):
 
     worker_handler.handler({"Records": [sqs_message("m", quote_plus(UPLOAD_KEY))]}, None)
 
-    assert table.scan()["Count"] == 1
+    assert "Item" in table.get_item(Key={"pk": f"USER#{USER}", "sk": f"PHOTO#{TRIP}#{PHOTO}"})

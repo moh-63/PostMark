@@ -4,9 +4,10 @@
 -r worker/requirements.txt
 
 boto3==1.44.23                         # in the Lambda runtime; needed locally
-moto[s3,sqs,dynamodb]==5.2.7           # fake AWS for unit tests
+moto[s3,sqs,dynamodb,cognitoidp]==5.2.7  # fake AWS for unit tests
 pytest==9.2.0
 pytest-cov==7.1.0
-httpx==0.29.0                          # used by FastAPI's TestClient
+httpx2==2.18.1                         # used by FastAPI's TestClient
 ruff==0.17.7
+certifi==2026.11.20                    # CA certificates for scripts/ (python.org macOS builds ship none)
 pre-commit==4.7.0

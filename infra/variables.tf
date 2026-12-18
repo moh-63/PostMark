@@ -28,3 +28,15 @@ variable "worker_max_concurrency" {
   type        = number
   default     = 5 # leaves 5 of the account's 10 for the API
 }
+
+variable "allowed_origins" {
+  description = "Web origins allowed to call the API and upload to S3 (CORS). The CloudFront site is added in the frontend PR."
+  type        = list(string)
+  default     = ["http://localhost:5173"] # Vite dev server
+}
+
+variable "allow_self_signup" {
+  description = "Let anyone create an account. Set false for an invite-only public demo (accounts then created in the Cognito console)."
+  type        = bool
+  default     = true
+}

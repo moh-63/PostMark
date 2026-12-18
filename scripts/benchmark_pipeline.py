@@ -122,6 +122,10 @@ def main() -> None:
         f"{args.count - n_heic} JPEG {len(photos['jpg']) / 1e6:.1f} MB), trip {trip}"
     )
 
+    # The worker only saves photos of trips that exist (see worker/store.py).
+    trip_key = {"pk": f"USER#{USER}", "sk": f"TRIP#{trip}"}
+    table.put_item(Item={**trip_key, "trip_id": trip, "name": "benchmark", "created_at": trip})
+
     if args.burst:
         set_trigger(lam, mapping, enabled=False)
     try:
@@ -203,6 +207,7 @@ def main() -> None:
             for size in ("sm", "md"):
                 s3.delete_object(Bucket=bucket, Key=f"thumbs/{USER}/{trip}/{photo_id}/{size}.jpg")
             table.delete_item(Key={"pk": f"USER#{USER}", "sk": f"PHOTO#{trip}#{photo_id}"})
+        table.delete_item(Key=trip_key)
         print("test data deleted")
 
 

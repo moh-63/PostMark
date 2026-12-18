@@ -14,3 +14,15 @@ resource "aws_s3_bucket_public_access_block" "photos" {
   ignore_public_acls      = true
   restrict_public_buckets = true
 }
+
+# Browsers may POST uploads (presigned) and GET thumbnails (signed URLs, also
+# read into a canvas by the recap page) only from our own web origins.
+resource "aws_s3_bucket_cors_configuration" "photos" {
+  bucket = aws_s3_bucket.photos.id
+  cors_rule {
+    allowed_methods = ["POST", "GET"]
+    allowed_origins = var.allowed_origins
+    allowed_headers = ["*"]
+    max_age_seconds = 3600
+  }
+}

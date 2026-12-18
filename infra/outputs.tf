@@ -13,3 +13,12 @@ output "table_name" {
 output "uploads_dlq_url" {
   value = aws_sqs_queue.uploads_dlq.url
 }
+
+# Public by design: the frontend needs both to sign users in.
+output "user_pool_id" {
+  value = aws_cognito_user_pool.main.id
+}
+
+output "user_pool_client_id" {
+  value = aws_cognito_user_pool_client.web.id
+}

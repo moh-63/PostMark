@@ -8,8 +8,9 @@ All AWS resources for PostMark. Files are split by area:
 | `providers.tf` | AWS provider, default tags, the `local.name` prefix |
 | `variables.tf` | `env`, `region`, `aws_profile` |
 | `storage.tf` | Photos bucket (private) |
-| `api.tf` | API Lambda (arm64), HTTP API Gateway with throttling |
-| `database.tf` | DynamoDB table (on-demand) |
+| `api.tf` | API Lambda (FastAPI, arm64), HTTP API Gateway with JWT authorizer, CORS and throttling |
+| `auth.tf` | Cognito user pool and web client |
+| `database.tf` | DynamoDB table (on-demand, TTL for quota counters) |
 | `worker.tf` | S3 → SQS (+ DLQ) → worker Lambda, artifacts bucket for its zip |
 | `outputs.tf` | API URL, bucket name |
 | `bootstrap/` | One-time: the bucket that stores the state itself |
@@ -50,3 +51,12 @@ cd infra && terraform destroy
 The state bucket in `bootstrap/` has `prevent_destroy` so it is not deleted by
 accident. To remove it too, delete that lifecycle block, then
 `terraform destroy` in `bootstrap/`.
+
+## Troubleshooting
+
+- **"Provider produced inconsistent final plan … block count changed from 0 to 1"**
+  happens when an existing resource gains a nested block (such as a Lambda's
+  `environment`) whose value comes from a resource created in the same apply.
+  Run `terraform apply` again. Details: [docs/bugs/001](../docs/bugs/001-terraform-inconsistent-final-plan.md).
+- After any failed apply, run `terraform plan` to see what is still missing:
+  applies are not atomic and do not roll back.

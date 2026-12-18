@@ -128,8 +128,9 @@ resource "aws_iam_role_policy" "worker" {
       },
       {
         # No PutItem: the worker may only update, never replace, an item.
+        # ConditionCheckItem: "does the trip still exist?" inside the transaction.
         Effect   = "Allow"
-        Action   = ["dynamodb:GetItem", "dynamodb:UpdateItem"]
+        Action   = ["dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:ConditionCheckItem"]
         Resource = aws_dynamodb_table.main.arn
       },
       {

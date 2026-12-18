@@ -79,4 +79,6 @@ def aws(monkeypatch):
             ],
             BillingMode="PAY_PER_REQUEST",
         )
+        # The worker only saves photos of trips that exist.
+        table.put_item(Item={"pk": f"USER#{USER}", "sk": f"TRIP#{TRIP}", "trip_id": TRIP})
         yield s3, table

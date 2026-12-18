@@ -13,6 +13,10 @@ Two rules make the worker safe under SQS's at-least-once delivery:
 2. Conditional write. Each result records the S3 ETag (a fingerprint of the
    file) and PROCESSOR_VERSION. If the same file was already processed by the
    same version, the condition fails and the duplicate does nothing.
+3. The trip must still exist. The write is a transaction: "the TRIP item
+   exists" AND "update the photo". If the user deleted the trip while this
+   photo was being processed, nothing is written, so a deleted trip can
+   never get a photo back.
 """
 
 from datetime import UTC, datetime
@@ -69,8 +73,11 @@ def already_processed(table, key: dict, etag: str) -> bool:
     )
 
 
-def save_result(table, key: dict, attributes: dict, etag: str) -> bool:
-    """Write the worker's attributes. Returns False if this was a duplicate.
+SAVED, DUPLICATE, TRIP_GONE = "saved", "duplicate", "trip_gone"
+
+
+def save_result(table, key: dict, attributes: dict, etag: str) -> str:
+    """Write the worker's attributes. Returns SAVED, DUPLICATE or TRIP_GONE.
 
     Attributes set to None are REMOVEd, so reprocessing that finds less
     (e.g. no place any more) does not leave stale values behind.
@@ -99,23 +106,46 @@ def save_result(table, key: dict, attributes: dict, etag: str) -> bool:
     if to_remove:
         update += " REMOVE " + ", ".join(f"#{n}" for n in to_remove)
 
+    trip_key = {"pk": key["pk"], "sk": f"TRIP#{attributes['trip_id']}"}
+    client = table.meta.client  # the resource's client still converts Python types
     try:
-        table.update_item(
-            Key=key,
-            UpdateExpression=update,
-            # Proceed unless this exact file was already processed by this version.
-            ConditionExpression=(
-                "attribute_not_exists(#source_etag) OR #source_etag <> :source_etag"
-                " OR #processor_version < :version"
-            ),
-            ExpressionAttributeNames=names,
-            ExpressionAttributeValues=expression_values,
+        client.transact_write_items(
+            TransactItems=[
+                {
+                    "ConditionCheck": {
+                        "TableName": table.name,
+                        "Key": trip_key,
+                        "ConditionExpression": "attribute_exists(pk)",
+                    }
+                },
+                {
+                    "Update": {
+                        "TableName": table.name,
+                        "Key": key,
+                        "UpdateExpression": update,
+                        # Proceed unless this exact file was already processed
+                        # by this version.
+                        "ConditionExpression": (
+                            "attribute_not_exists(#source_etag) OR #source_etag <> :source_etag"
+                            " OR #processor_version < :version"
+                        ),
+                        "ExpressionAttributeNames": names,
+                        "ExpressionAttributeValues": expression_values,
+                    }
+                },
+            ]
         )
     except ClientError as error:
-        if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
-            return False
-        raise
-    return True
+        if error.response["Error"]["Code"] != "TransactionCanceledException":
+            raise
+        # One reason per item, in order: [trip check, photo update].
+        reasons = [r.get("Code") for r in error.response.get("CancellationReasons", [])]
+        if reasons[:1] == ["ConditionalCheckFailed"]:
+            return TRIP_GONE
+        if reasons[1:2] == ["ConditionalCheckFailed"]:
+            return DUPLICATE
+        raise  # e.g. a conflicting transaction: temporary, let SQS retry
+    return SAVED
 
 
 def _to_dynamo(value):
