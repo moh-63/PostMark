@@ -10,6 +10,16 @@
 
 locals {
   github = var.github_repository != null ? 1 : 0
+
+  # GitHub's OIDC "sub" claim names the repository with its permanent numeric
+  # ids: repo:OWNER@OWNER_ID/NAME@REPO_ID:... (bug 006). The ids are never
+  # reused, so a repository recreated later under the same name (after a
+  # rename or delete) cannot get this repository's AWS access.
+  github_sub = local.github == 1 ? format(
+    "repo:%s@%s/%s@%s",
+    split("/", var.github_repository)[0], var.github_owner_id,
+    split("/", var.github_repository)[1], var.github_repository_id,
+  ) : null
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
@@ -34,7 +44,7 @@ resource "aws_iam_role" "github_deploy" {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           # Only workflow runs on main of this one repository. A pull request,
           # another branch or a fork can never deploy.
-          "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository}:ref:refs/heads/main"
+          "token.actions.githubusercontent.com:sub" = "${local.github_sub}:ref:refs/heads/main"
         }
       }
     }]
@@ -99,7 +109,7 @@ resource "aws_iam_role" "github_plan" {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           # Pull requests inside this repo. Forks get no token at all.
-          "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository}:pull_request"
+          "token.actions.githubusercontent.com:sub" = "${local.github_sub}:pull_request"
         }
       }
     }]

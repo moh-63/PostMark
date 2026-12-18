@@ -46,6 +46,18 @@ variable "github_repository" {
   default     = null
 }
 
+variable "github_owner_id" {
+  description = "Numeric GitHub user/org id of the repository owner. CI passes github.repository_owner_id."
+  type        = string
+  default     = null
+}
+
+variable "github_repository_id" {
+  description = "Numeric GitHub repository id. CI passes github.repository_id."
+  type        = string
+  default     = null
+}
+
 variable "alert_email" {
   description = "E-mail for alarms and budget alerts. Personal data: keep it in terraform.tfvars (gitignored) or a GitHub secret, never in git."
   type        = string
