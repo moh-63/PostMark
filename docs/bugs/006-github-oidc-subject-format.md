@@ -88,7 +88,10 @@ that cannot be taken over.
 - `terraform plan` showed exactly two in-place changes, and the new subjects
   match the one in CloudTrail character for character.
 - After applying, the pull request's checks were re-run with the fixed
-  workflow, including the read-only `terraform plan`.
+  workflow: all 5 passed, including "Terraform plan (read-only)". GitHub
+  logged in through the plan role and ran a real `terraform plan`.
+- The deploy role uses the same subject format; it is proven by the first
+  automatic deploy after merging PR 6.
 
 ## What I learned
 
