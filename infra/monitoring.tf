@@ -11,14 +11,16 @@ resource "aws_sns_topic" "alerts" {
 }
 
 resource "aws_sns_topic_subscription" "alerts_email" {
-  count     = var.alert_email != null ? 1 : 0
+  count     = local.alert_email != null ? 1 : 0
   topic_arn = aws_sns_topic.alerts.arn
   protocol  = "email"
-  endpoint  = var.alert_email
+  endpoint  = local.alert_email
 }
 
 locals {
   alarm_actions = [aws_sns_topic.alerts.arn]
+  # GitHub passes an unset secret as "", not null: treat both as "no e-mail".
+  alert_email = var.alert_email == null ? null : (trimspace(var.alert_email) == "" ? null : trimspace(var.alert_email))
 }
 
 # The worker catches errors per message and hands failed messages back to SQS
@@ -126,7 +128,7 @@ resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
 # Cost: e-mail at 80% of the monthly budget (actual) and when AWS forecasts
 # going over it. Budgets is a global service that sends e-mail directly.
 resource "aws_budgets_budget" "monthly" {
-  count        = var.alert_email != null ? 1 : 0
+  count        = local.alert_email != null ? 1 : 0
   name         = "${local.name}-monthly"
   budget_type  = "COST"
   limit_amount = tostring(var.monthly_budget_usd)
@@ -138,13 +140,13 @@ resource "aws_budgets_budget" "monthly" {
     threshold                  = 80
     threshold_type             = "PERCENTAGE"
     notification_type          = "ACTUAL"
-    subscriber_email_addresses = [var.alert_email]
+    subscriber_email_addresses = [local.alert_email]
   }
   notification {
     comparison_operator        = "GREATER_THAN"
     threshold                  = 100
     threshold_type             = "PERCENTAGE"
     notification_type          = "FORECASTED"
-    subscriber_email_addresses = [var.alert_email]
+    subscriber_email_addresses = [local.alert_email]
   }
 }
