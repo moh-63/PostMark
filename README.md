@@ -1,8 +1,9 @@
-# Postmark
+# PostMark
 
-A travel photo journal. Upload phone photos; each one is processed asynchronously
-(EXIF GPS + timestamp, thumbnails, reverse geocoding) and shown on a map and a
-day-by-day timeline.
+PostMark is an app made for travel lovers, memory makers, and anyone who likes
+documenting special moments. Upload photos taken in separate countries, and
+PostMark does everything: pinpoints where each photo was taken on a map,
+recaps trips and counts stats. Your trips, Postmarked.
 
 > Work in progress. Architecture diagram, demo, cost and security notes coming soon.
 
