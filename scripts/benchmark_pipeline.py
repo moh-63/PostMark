@@ -24,6 +24,7 @@ most: N Lambda runs, N S3 uploads, N DynamoDB writes.
 import argparse
 import io
 import json
+import os
 import statistics
 import subprocess
 import sys
@@ -114,7 +115,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--count", type=int, default=20)
     parser.add_argument("--heic-share", type=float, default=0.5)
-    parser.add_argument("--profile", default="postmark")
+    parser.add_argument("--profile", default=os.environ.get("POSTMARK_PROFILE", "postmark") or None)
     parser.add_argument("--timeout", type=int, default=900)
     parser.add_argument("--burst", action="store_true", help="queue everything, then drain")
     parser.add_argument("--keep", action="store_true", help="do not delete the test data")

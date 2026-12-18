@@ -34,3 +34,16 @@ output "site_bucket" {
 output "site_distribution_id" {
   value = aws_cloudfront_distribution.site.id
 }
+
+# Set these as GitHub repository variables (Settings -> Secrets and variables).
+output "github_deploy_role_arn" {
+  value = one(aws_iam_role.github_deploy[*].arn)
+}
+
+output "github_plan_role_arn" {
+  value = one(aws_iam_role.github_plan[*].arn)
+}
+
+output "alerts_topic_arn" {
+  value = aws_sns_topic.alerts.arn
+}

@@ -11,6 +11,7 @@ Usage (from the repo root, after `terraform apply`):
 """
 
 import json
+import os
 import secrets
 import ssl
 import subprocess
@@ -88,7 +89,9 @@ def check(condition: bool, message: str) -> None:
 
 
 def main() -> None:
-    session = boto3.Session(profile_name="postmark", region_name="eu-north-1")
+    # Local: the "postmark" CLI profile. CI: POSTMARK_PROFILE="" -> OIDC credentials.
+    profile = os.environ.get("POSTMARK_PROFILE", "postmark") or None
+    session = boto3.Session(profile_name=profile, region_name="eu-north-1")
     cognito = session.client("cognito-idp")
     api = terraform_output("api_url")
     pool, client_id = terraform_output("user_pool_id"), terraform_output("user_pool_client_id")
