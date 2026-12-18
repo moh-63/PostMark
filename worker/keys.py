@@ -1,6 +1,7 @@
 """S3 key layout: the contract between the upload API and the worker.
 
     uploads/{user_id}/{trip_id}/{photo_id}.{ext}    original, written by the browser
+    rejected/{user_id}/{trip_id}/{photo_id}.{ext}   quarantined original, deleted after 7 days
     thumbs/{user_id}/{trip_id}/{photo_id}/sm.jpg    400 px, for the map and grid
     thumbs/{user_id}/{trip_id}/{photo_id}/md.jpg    1600 px, for the photo panel
 
@@ -35,6 +36,10 @@ class UploadKey:
     @property
     def original(self) -> str:
         return f"uploads/{self.user_id}/{self.trip_id}/{self.photo_id}.{self.ext}"
+
+    @property
+    def quarantine(self) -> str:
+        return f"rejected/{self.user_id}/{self.trip_id}/{self.photo_id}.{self.ext}"
 
     def thumb(self, size: str) -> str:
         return f"thumbs/{self.user_id}/{self.trip_id}/{self.photo_id}/{size}.jpg"

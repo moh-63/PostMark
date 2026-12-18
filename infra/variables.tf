@@ -11,10 +11,9 @@ variable "region" {
 }
 
 variable "aws_profile" {
-  description = "Local AWS CLI profile. Set to null in CI, which uses OIDC credentials instead."
+  description = "Local AWS CLI profile. CI sets it to \"\" and uses its OIDC credentials instead."
   type        = string
   default     = "postmark"
-  nullable    = true
 }
 
 variable "worker_memory_mb" {
@@ -39,4 +38,35 @@ variable "allow_self_signup" {
   description = "Let anyone create an account. Set false for an invite-only public demo (accounts then created in the Cognito console)."
   type        = bool
   default     = true
+}
+
+variable "github_repository" {
+  description = "GitHub repo allowed to deploy, as owner/name. Null: no CI roles. CI passes github.repository."
+  type        = string
+  default     = null
+}
+
+variable "github_owner_id" {
+  description = "Numeric GitHub user/org id of the repository owner. CI passes github.repository_owner_id."
+  type        = string
+  default     = null
+}
+
+variable "github_repository_id" {
+  description = "Numeric GitHub repository id. CI passes github.repository_id."
+  type        = string
+  default     = null
+}
+
+variable "alert_email" {
+  description = "E-mail for alarms and budget alerts. Personal data: keep it in terraform.tfvars (gitignored) or a GitHub secret, never in git."
+  type        = string
+  default     = null
+  sensitive   = true
+}
+
+variable "monthly_budget_usd" {
+  description = "Monthly AWS budget; e-mails at 80% (actual) and when forecast to exceed it."
+  type        = number
+  default     = 5
 }

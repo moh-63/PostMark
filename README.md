@@ -46,7 +46,9 @@ Measured in AWS with `scripts/benchmark_pipeline.py`, using 12 MP phone-sized ph
 
 The first photo on a new worker container used to take 3 s extra, mostly loading the offline city data. That now happens during Lambda's init phase, so the first JPEG takes 630 ms (init itself is ~2.6 s, once per container).
 
-Throughput: 100 photos (half HEIC) queued at once drain in **65 s with 2 workers** and **20 s with 5 workers** (4.9 photos/s). The worker runs 5 at most, leaving the rest of the account's 10 concurrent Lambdas for the API. In real use the upload from the phone is the slower part, and each pin appears as soon as its photo is done.
+Throughput: 100 photos (half HEIC) arriving at once are processed in **29 s with 5 workers** (3.4 photos/s, re-measured 18 Dec 2026). The worker runs 5 at most, leaving the rest of the account's 10 concurrent Lambdas for the API. In real use the upload from the phone is the slower part, and each pin appears as soon as its photo is done.
+
+> Correction: an earlier version of this section said 20 s. That benchmark paused the SQS trigger during the upload, but the trigger kept processing for a while after AWS reported it "Disabled", so part of the work happened before the clock started. The benchmark now stages the photos and copies them into `uploads/` all at once (server-side, ~3 s), which needs no pausing. The 2-worker figure from that time (65 s) is not repeated here because it was measured the same way.
 
 ## Tech stack
 
@@ -88,6 +90,55 @@ npm test                      # Vitest
 ```
 
 Deploy the site with `scripts/deploy_frontend.sh` (tests, build, upload to S3; the URL is printed).
+
+## CI/CD and monitoring
+
+**Every push** to a branch, and every pull request, runs `.github/workflows/ci.yml`:
+ruff and pytest, Vitest and the frontend build, `npm audit`, Terraform `fmt` and
+`validate`, and gitleaks over the whole history. On pull requests a read-only
+`terraform plan` shows what would change in AWS.
+
+**Every push to `main`** runs `.github/workflows/deploy.yml`: the same checks,
+then build, `terraform apply`, website deploy, the API smoke test and the
+26-check browser test against the live site (screenshots are kept for 14 days).
+One deploy runs at a time, and a newer push never interrupts a running apply.
+
+**No AWS keys in GitHub.** GitHub Actions gets temporary credentials through
+OIDC (`infra/github.tf`):
+
+| Role | Who can use it | Permissions |
+|---|---|---|
+| `postmark-dev-github-deploy` | Workflow runs on `main` of this repo only | PowerUserAccess + IAM only for `postmark-*` roles |
+| `postmark-dev-github-plan` | Pull requests inside this repo (not forks) | ReadOnlyAccess, explicitly denied reading users' photos |
+
+Trade-off: the deploy role is broad because Terraform manages many kinds of
+resources. A per-service least-privilege policy is possible but breaks with
+every new resource type; the real guard is that only reviewed code on `main`
+can assume the role (protect `main` and require pull requests).
+
+**Alarms** (`infra/monitoring.tf`) e-mail through one SNS topic:
+
+| Alarm | Fires when |
+|---|---|
+| Worker message failures | 3+ worker `ERROR` log lines in 5 minutes (a log metric filter: the worker reports failures per message, so Lambda's own `Errors` metric stays at 0) |
+| DLQ not empty | A photo failed 3 times and moved to the dead-letter queue |
+| Upload queue stuck | The oldest upload has waited more than 10 minutes |
+| API 5xx | 3+ server errors in 5 minutes |
+| Lambda errors (API, worker) | A crash, timeout or out-of-memory |
+| Monthly budget | 80% of the budget spent, or forecast to exceed it |
+
+**Dependabot** opens weekly update pull requests for pip, npm, GitHub Actions
+and Terraform, each checked by CI.
+
+### One-time setup
+
+1. `cp infra/example.tfvars infra/terraform.tfvars` and fill in the GitHub
+   repo (`owner/name`) and your alert e-mail (the file is gitignored).
+2. `cd infra && terraform apply`, then confirm the e-mail AWS sends.
+3. In the GitHub repo, under Settings → Secrets and variables → Actions:
+   - variables `AWS_DEPLOY_ROLE_ARN`, `AWS_PLAN_ROLE_ARN` (from
+     `terraform output`) and `TF_STATE_BUCKET` (the bucket in `backend.hcl`)
+   - secret `ALERT_EMAIL` (the same e-mail, so CI does not remove the alerts)
 
 ## Security considerations
 

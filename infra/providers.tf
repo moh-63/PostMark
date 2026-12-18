@@ -1,6 +1,7 @@
 provider "aws" {
-  region  = var.region
-  profile = var.aws_profile
+  region = var.region
+  # "" in CI: use the OIDC credentials from the environment instead.
+  profile = var.aws_profile != "" ? var.aws_profile : null
 
   # Tags on every resource: makes the bill and the console easy to filter.
   default_tags {

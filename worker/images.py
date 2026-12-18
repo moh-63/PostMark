@@ -13,7 +13,10 @@ from pillow_heif import register_heif_opener
 
 register_heif_opener()  # lets Image.open read iPhone HEIC files
 
-ALLOWED_FORMATS = {"JPEG", "PNG", "HEIF"}
+# MPO ("Multi-Picture Object") is a JPEG with extra embedded images (depth
+# map, preview); many phones save photos this way. Pillow reports it as "MPO"
+# and opens the main picture. Leaving it out rejected real photos (bug 005).
+ALLOWED_FORMATS = {"JPEG", "MPO", "PNG", "HEIF"}
 MAX_PIXELS = 100_000_000  # 100 MP: above any normal phone mode
 THUMB_QUALITY = 82
 

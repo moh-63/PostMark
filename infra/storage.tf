@@ -26,3 +26,30 @@ resource "aws_s3_bucket_cors_configuration" "photos" {
     max_age_seconds = 3600
   }
 }
+
+# Rejected uploads are quarantined under rejected/ so a wrong rejection can be
+# reprocessed (bug 005), but untrusted files are not kept for long.
+resource "aws_s3_bucket_lifecycle_configuration" "photos" {
+  bucket = aws_s3_bucket.photos.id
+
+  rule {
+    id     = "expire-rejected-uploads"
+    status = "Enabled"
+    filter {
+      prefix = "rejected/"
+    }
+    expiration {
+      days = 7
+    }
+  }
+
+  # Uploads that were started but never finished still cost storage.
+  rule {
+    id     = "abort-incomplete-uploads"
+    status = "Enabled"
+    filter {}
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 1
+    }
+  }
+}

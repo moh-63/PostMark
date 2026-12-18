@@ -50,7 +50,16 @@ def make_jpeg(
         gps_ifd[3] = "E" if lon >= 0 else "W"
         gps_ifd[4] = _dms(lon)
     out = io.BytesIO()
-    image.save(out, fmt, exif=exif)
+    if fmt == "MPO":
+        # How many phones save photos: a JPEG plus embedded extra images
+        # (here a small "depth map"). Pillow reports it as MPO (bug 005).
+        # Built from an encoded JPEG: Pillow's MPO writer produces a broken
+        # file when given a freshly built Exif object.
+        jpeg = Image.open(io.BytesIO(make_jpeg(gps, taken, offset, size, orientation)))
+        depth = Image.new("RGB", (64, 48), "gray")
+        jpeg.save(out, "MPO", save_all=True, append_images=[depth], exif=jpeg.info["exif"])
+    else:
+        image.save(out, fmt, exif=exif)
     return out.getvalue()
 
 

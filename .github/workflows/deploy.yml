@@ -1,0 +1,76 @@
+# Deploy main to AWS: checks, Terraform apply, website, then prove it works.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # "Run workflow" button, e.g. to redeploy after a manual change
+
+# One deploy at a time; a newer push waits instead of cancelling a running
+# apply halfway (bug 001: an interrupted apply leaves AWS half-changed).
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: production # shows deployments on GitHub; can require approval
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      POSTMARK_PROFILE: "" # scripts: use the OIDC credentials, not a CLI profile
+      TF_VAR_aws_profile: ""
+      TF_VAR_github_repository: ${{ github.repository }}
+      TF_VAR_github_owner_id: ${{ github.repository_owner_id }}
+      TF_VAR_github_repository_id: ${{ github.repository_id }}
+      TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "~1.17"
+          terraform_wrapper: false # plain output, so `terraform output -raw` works in scripts
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-north-1
+
+      - run: pip install -r requirements-dev.txt
+      - name: Build Lambda packages (Linux arm64 wheels)
+        run: scripts/build.sh
+      - name: Terraform apply
+        run: |
+          terraform -chdir=infra init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          terraform -chdir=infra apply -input=false -auto-approve
+      - name: Deploy website
+        run: scripts/deploy_frontend.sh
+      - name: Smoke test the API
+        run: python scripts/smoke_test_api.py
+      - name: Browser end-to-end test
+        run: scripts/e2e_browser.sh
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-screenshots
+          path: build/e2e-shots/
+          retention-days: 14

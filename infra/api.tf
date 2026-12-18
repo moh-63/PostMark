@@ -45,6 +45,12 @@ resource "aws_iam_role_policy" "api" {
         Resource = "${aws_s3_bucket.photos.arn}/thumbs/*"
       },
       {
+        # Deleting a photo, trip or account also deletes quarantined uploads.
+        Effect   = "Allow"
+        Action   = ["s3:DeleteObject"]
+        Resource = "${aws_s3_bucket.photos.arn}/rejected/*"
+      },
+      {
         # Listing is needed to delete a trip's or account's files by prefix.
         Effect   = "Allow"
         Action   = ["s3:ListBucket"]
