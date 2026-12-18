@@ -13,6 +13,8 @@ All AWS resources for PostMark. Files are split by area:
 | `database.tf` | DynamoDB table (on-demand, TTL for quota counters) |
 | `worker.tf` | S3 → SQS (+ DLQ) → worker Lambda, artifacts bucket for its zip |
 | `cdn.tf` | Private site bucket, CloudFront with Origin Access Control and security headers (CSP, HSTS) |
+| `github.tf` | GitHub OIDC provider, deploy role (main only) and read-only plan role |
+| `monitoring.tf` | SNS alert topic, CloudWatch alarms, monthly budget |
 | `outputs.tf` | API URL, bucket and table names, Cognito ids, site URL |
 | `bootstrap/` | One-time: the bucket that stores the state itself |
 
