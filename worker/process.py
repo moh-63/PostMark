@@ -3,7 +3,7 @@
 Outcomes:
     processed  thumbnails written, item saved
     duplicate  this file was already processed (at-least-once delivery)
-    rejected   not a valid image: recorded as rejected, original deleted
+    rejected   not a valid image: recorded as rejected, original quarantined
     gone       the original no longer exists (user deleted it before we ran)
     trip_gone  the trip was deleted while we worked: our output is removed
     ignored    the key is not an upload key (nothing to do)
@@ -48,10 +48,16 @@ def process_upload(s3, table, bucket: str, key: str, etag: str | None = None) ->
             raise InvalidImage("file too large")
         image = open_image(obj["Body"].read(), max_side=max(THUMB_SIZES.values()))
     except InvalidImage as error:
-        store.save_result(
+        result = store.save_result(
             table, item_key, {**base, "status": "rejected", "reject_reason": str(error)}, etag
         )
-        # Do not keep untrusted files we will never use.
+        if result != store.TRIP_GONE:
+            # Move the file out of uploads/ into quarantine instead of
+            # deleting it. A wrong rejection (bug 005: real MPO photos) must
+            # not lose the user's photo: within 7 days it can be copied back
+            # to uploads/ and reprocessed. Then an S3 lifecycle rule deletes it.
+            source = {"Bucket": bucket, "Key": key}
+            s3.copy_object(Bucket=bucket, Key=upload.quarantine, CopySource=source)
         s3.delete_object(Bucket=bucket, Key=key)
         return "rejected"
 

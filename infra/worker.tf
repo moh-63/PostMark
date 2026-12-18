@@ -115,9 +115,10 @@ resource "aws_iam_role_policy" "worker" {
         Resource = "${aws_s3_bucket.photos.arn}/uploads/*"
       },
       {
+        # thumbs/: generated thumbnails. rejected/: quarantined bad uploads.
         Effect   = "Allow"
         Action   = ["s3:PutObject"]
-        Resource = "${aws_s3_bucket.photos.arn}/thumbs/*"
+        Resource = ["${aws_s3_bucket.photos.arn}/thumbs/*", "${aws_s3_bucket.photos.arn}/rejected/*"]
       },
       {
         # Without ListBucket, S3 reports a missing object as 403, not 404.

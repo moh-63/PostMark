@@ -92,13 +92,42 @@ def test_photo_without_gps_is_processed_without_a_place(aws):
     assert item(table)["taken_date"] == "2026-07-14"
 
 
-def test_invalid_file_is_rejected_and_deleted(aws):
+def test_invalid_file_is_rejected_and_quarantined_not_deleted(aws):
     s3, table = aws
     upload(s3, b"%PDF-1.7 not a photo")
 
     assert process_upload(s3, table, BUCKET, UPLOAD_KEY) == "rejected"
     assert item(table)["status"] == "rejected"
     assert "Contents" not in s3.list_objects_v2(Bucket=BUCKET, Prefix="uploads/")
+    quarantined = s3.list_objects_v2(Bucket=BUCKET, Prefix="rejected/")["Contents"]
+    assert [o["Key"] for o in quarantined] == [UPLOAD_KEY.replace("uploads/", "rejected/", 1)]
+
+
+def test_phone_photo_saved_as_mpo_is_processed(aws):
+    # Bug 005: many phones save JPEGs as MPO (with a depth map); version 1
+    # rejected all of them as "format not allowed: MPO".
+    s3, table = aws
+    upload(s3, make_jpeg(fmt="MPO"))
+
+    assert process_upload(s3, table, BUCKET, UPLOAD_KEY) == "processed"
+    assert item(table)["city"] == "Lisbon"
+
+
+def test_wrongly_rejected_photo_can_be_reprocessed_from_quarantine(aws, monkeypatch):
+    # Recovery path for bug 005: an older worker rejected the photo; after the
+    # fix (new PROCESSOR_VERSION) it is copied back to uploads/ and processed.
+    s3, table = aws
+    monkeypatch.setattr("worker.images.ALLOWED_FORMATS", {"JPEG", "PNG", "HEIF"})  # old rules
+    etag = upload(s3, make_jpeg(fmt="MPO"))
+    assert process_upload(s3, table, BUCKET, UPLOAD_KEY, etag) == "rejected"
+
+    monkeypatch.undo()
+    monkeypatch.setattr(store, "PROCESSOR_VERSION", store.PROCESSOR_VERSION + 1)
+    quarantine = UPLOAD_KEY.replace("uploads/", "rejected/", 1)
+    s3.copy_object(Bucket=BUCKET, Key=UPLOAD_KEY, CopySource={"Bucket": BUCKET, "Key": quarantine})
+
+    assert process_upload(s3, table, BUCKET, UPLOAD_KEY, etag) == "processed"
+    assert item(table)["status"] == "processed" and "reject_reason" not in item(table)
 
 
 def test_original_deleted_before_processing_is_skipped(aws):

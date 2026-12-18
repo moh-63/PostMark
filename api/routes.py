@@ -102,7 +102,11 @@ def delete_trip(trip_id: TripId, user_id: UserId):
     # be (re)created, even one that is being processed right now.
     db.delete_items(table, [trip])
     db.delete_items(table, db.query_all(table, user_id, f"PHOTO#{trip_id}#"))
-    storage.delete_prefixes(f"uploads/{user_id}/{trip_id}/", f"thumbs/{user_id}/{trip_id}/")
+    storage.delete_prefixes(
+        f"uploads/{user_id}/{trip_id}/",
+        f"thumbs/{user_id}/{trip_id}/",
+        f"rejected/{user_id}/{trip_id}/",
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -145,7 +149,9 @@ def delete_photo(trip_id: TripId, photo_id: PhotoId, user_id: UserId):
     # listed and the user can retry, instead of files with no record pointing
     # at them. The note lives on the same item, so it goes with it.
     storage.delete_prefixes(
-        f"uploads/{user_id}/{trip_id}/{photo_id}.", f"thumbs/{user_id}/{trip_id}/{photo_id}/"
+        f"uploads/{user_id}/{trip_id}/{photo_id}.",
+        f"thumbs/{user_id}/{trip_id}/{photo_id}/",
+        f"rejected/{user_id}/{trip_id}/{photo_id}.",
     )
     db.delete_items(aws.table(), [item])
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -160,7 +166,7 @@ def delete_account(user_id: UserId):
     table = aws.table()
     trips, others = views.split_items(db.query_all(table, user_id))
     db.delete_items(table, trips)  # trips first, for the same reason as delete_trip
-    storage.delete_prefixes(f"uploads/{user_id}/", f"thumbs/{user_id}/")
+    storage.delete_prefixes(f"uploads/{user_id}/", f"thumbs/{user_id}/", f"rejected/{user_id}/")
     db.delete_items(table, db.query_all(table, user_id))
     # Last, so a failure above leaves a user who can sign in and retry.
     aws.cognito().admin_delete_user(UserPoolId=settings().user_pool_id, Username=user_id)

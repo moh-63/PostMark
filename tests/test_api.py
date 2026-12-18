@@ -292,9 +292,18 @@ def test_delete_trip_removes_everything_and_late_worker_writes_nothing(api):
         .json()["uploads"][0]["fields"]["key"]
     )
 
+    # ...and a rejected file sits in quarantine (bug 005).
+    bad = (
+        clients[ALICE]
+        .post(f"/trips/{trip_id}/uploads", json={"files": [{"content_type": "image/jpeg"}]})
+        .json()["uploads"][0]["fields"]["key"]
+    )
+    s3.put_object(Bucket=BUCKET, Key=bad, Body=b"not a photo")
+    assert process_upload(s3, table, BUCKET, bad) == "rejected"
+
     assert clients[ALICE].delete(f"/trips/{trip_id}").status_code == 204
     assert clients[ALICE].get(f"/trips/{trip_id}").status_code == 404
-    assert not [k for k in objects(s3) if trip_id in k]
+    assert not [k for k in objects(s3) if trip_id in k]  # incl. rejected/
 
     # The upload lands anyway (it was in flight), then the worker runs.
     s3.put_object(Bucket=BUCKET, Key=late, Body=make_jpeg())

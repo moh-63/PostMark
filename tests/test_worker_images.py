@@ -22,6 +22,12 @@ def test_rejects_a_format_we_do_not_accept():
         open_image(out.getvalue())
 
 
+def test_accepts_mpo_the_format_many_phones_use():
+    image = open_image(make_jpeg(fmt="MPO"), max_side=1600)
+
+    assert image.format == "MPO"
+
+
 def test_rejects_a_truncated_jpeg():
     data = make_jpeg()
 
