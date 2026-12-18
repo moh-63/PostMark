@@ -45,7 +45,9 @@ Measured in AWS with `scripts/benchmark_pipeline.py`, using 12 MP phone-sized ph
 
 The first photo on a new worker container used to take 3 s extra, mostly loading the offline city data. That now happens during Lambda's init phase, so the first JPEG takes 630 ms (init itself is ~2.6 s, once per container).
 
-Throughput: 100 photos (half HEIC) queued at once drain in **65 s with 2 workers** and **20 s with 5 workers** (4.9 photos/s). The worker runs 5 at most, leaving the rest of the account's 10 concurrent Lambdas for the API. In real use the upload from the phone is the slower part, and each pin appears as soon as its photo is done.
+Throughput: 100 photos (half HEIC) arriving at once are processed in **29 s with 5 workers** (3.4 photos/s, re-measured 18 Dec 2026). The worker runs 5 at most, leaving the rest of the account's 10 concurrent Lambdas for the API. In real use the upload from the phone is the slower part, and each pin appears as soon as its photo is done.
+
+> Correction: an earlier version of this section said 20 s. That benchmark paused the SQS trigger during the upload, but the trigger kept processing for a while after AWS reported it "Disabled", so part of the work happened before the clock started. The benchmark now stages the photos and copies them into `uploads/` all at once (server-side, ~3 s), which needs no pausing. The 2-worker figure from that time (65 s) is not repeated here because it was measured the same way.
 
 ## Tech stack
 
