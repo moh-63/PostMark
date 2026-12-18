@@ -1,0 +1,126 @@
+"""DynamoDB writes for processed photos.
+
+Table layout (one table, see STACK.md):
+    pk = USER#{user_id}
+    sk = PHOTO#{trip_id}#{photo_id}     -> "all photos of a trip" is one Query
+         TRIP#{trip_id}                  -> trip records (written by the API)
+
+Two rules make the worker safe under SQS's at-least-once delivery:
+
+1. Update, never replace. The worker SETs only the attributes it owns
+   (WORKER_ATTRIBUTES) with UpdateItem. A PutItem would replace the whole
+   item and silently delete anything the API stored, such as a journal note.
+2. Conditional write. Each result records the S3 ETag (a fingerprint of the
+   file) and PROCESSOR_VERSION. If the same file was already processed by the
+   same version, the condition fails and the duplicate does nothing.
+"""
+
+from datetime import UTC, datetime
+from decimal import Decimal
+
+from botocore.exceptions import ClientError
+
+# Bump when processing changes (e.g. new thumbnail size) so stored photos can
+# be reprocessed: the condition lets a newer version overwrite older results.
+PROCESSOR_VERSION = 1
+
+# Every attribute the worker may write. Anything else on the item (note,
+# note_updated_at, created_at...) belongs to the API and is never touched.
+WORKER_ATTRIBUTES = (
+    "photo_id",
+    "trip_id",
+    "status",
+    "reject_reason",
+    "original_key",
+    "thumb_sm_key",
+    "thumb_md_key",
+    "width",
+    "height",
+    "taken_at",
+    "taken_date",
+    "utc_offset",
+    "lat",
+    "lon",
+    "place",
+    "city",
+    "country",
+    "country_code",
+    "source_etag",
+    "processor_version",
+    "processed_at",
+)
+
+
+def photo_key(user_id: str, trip_id: str, photo_id: str) -> dict:
+    return {"pk": f"USER#{user_id}", "sk": f"PHOTO#{trip_id}#{photo_id}"}
+
+
+def already_processed(table, key: dict, etag: str) -> bool:
+    """Cheap early check so a duplicate message skips the download and resize."""
+    item = table.get_item(
+        Key=key,
+        ProjectionExpression="source_etag, processor_version",
+        ConsistentRead=True,
+    ).get("Item")
+    return bool(
+        item
+        and item.get("source_etag") == etag
+        and int(item.get("processor_version", 0)) >= PROCESSOR_VERSION
+    )
+
+
+def save_result(table, key: dict, attributes: dict, etag: str) -> bool:
+    """Write the worker's attributes. Returns False if this was a duplicate.
+
+    Attributes set to None are REMOVEd, so reprocessing that finds less
+    (e.g. no place any more) does not leave stale values behind.
+    """
+    unknown = set(attributes) - set(WORKER_ATTRIBUTES)
+    if unknown:
+        raise ValueError(f"worker may not write {sorted(unknown)}")
+
+    values = {
+        **attributes,
+        "source_etag": etag,
+        "processor_version": PROCESSOR_VERSION,
+        "processed_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
+    to_set = {name: _to_dynamo(v) for name, v in values.items() if v is not None}
+    to_remove = [name for name in WORKER_ATTRIBUTES if values.get(name) is None]
+
+    names = {f"#{n}": n for n in [*to_set, *to_remove, "created_at"]}
+    expression_values = {f":{n}": v for n, v in to_set.items()}
+    expression_values[":now"] = to_set["processed_at"]
+    expression_values[":version"] = PROCESSOR_VERSION
+
+    update = "SET " + ", ".join(
+        [f"#{n} = :{n}" for n in to_set] + ["#created_at = if_not_exists(#created_at, :now)"]
+    )
+    if to_remove:
+        update += " REMOVE " + ", ".join(f"#{n}" for n in to_remove)
+
+    try:
+        table.update_item(
+            Key=key,
+            UpdateExpression=update,
+            # Proceed unless this exact file was already processed by this version.
+            ConditionExpression=(
+                "attribute_not_exists(#source_etag) OR #source_etag <> :source_etag"
+                " OR #processor_version < :version"
+            ),
+            ExpressionAttributeNames=names,
+            ExpressionAttributeValues=expression_values,
+        )
+    except ClientError as error:
+        if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            return False
+        raise
+    return True
+
+
+def _to_dynamo(value):
+    # boto3's DynamoDB resource does not accept float (it could lose
+    # precision silently), so numbers go in as Decimal.
+    if isinstance(value, float):
+        return Decimal(str(value))
+    return value
