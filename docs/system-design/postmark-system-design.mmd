@@ -1,0 +1,74 @@
+%% PostMark – System design (v2)
+%% Edit at https://mermaid.live or import into draw.io (Arrange > Insert > Advanced > Mermaid)
+flowchart LR
+    user(["Traveller"])
+
+    subgraph CLIENT["Client"]
+        web["Web app<br/>Leaflet map · day timeline<br/>trips · upload · share"]
+    end
+
+    subgraph EXT["External"]
+        osm["OpenStreetMap<br/>map tiles"]
+    end
+
+    subgraph AWS["AWS (defined in Terraform)"]
+        direction LR
+
+        subgraph EDGE["Edge"]
+            cdn["CloudFront<br/>thumbnail CDN<br/>+ static site"]
+            site[("S3 web bucket<br/>HTML/JS/CSS")]
+        end
+
+        subgraph AUTH["Identity"]
+            cognito["Cognito user pool<br/>register · login · logout"]
+        end
+
+        subgraph API["API layer"]
+            apigw["API Gateway (HTTP API)<br/>JWT check · throttling"]
+            api["API Lambda<br/>FastAPI + Mangum<br/>Upload API · Read API<br/>trips · share · delete"]
+        end
+
+        subgraph PIPE["Async processing pipeline"]
+            orig[("S3 originals<br/>private")]
+            sqs["SQS queue<br/>at-least-once · retries"]
+            dlq["Dead-letter queue"]
+            worker["Worker Lambda<br/>Pillow: EXIF + thumbnail<br/>reverse_geocode (offline)<br/>idempotent write"]
+        end
+
+        subgraph DATA["Data"]
+            ddb[("DynamoDB<br/>trips · photo records")]
+            thumbs[("S3 thumbnails")]
+        end
+
+        cw["CloudWatch<br/>logs · metrics · budget alarm"]
+    end
+
+    user --> web
+    web -- "map tiles" --> osm
+    web -- "load app" --> cdn
+    cdn --> site
+    web -- "sign in → JWT" --> cognito
+    web -- "1 · request presigned URL<br/>6 · read by trip/date/place" --> apigw
+    apigw -- "verify JWT" --> cognito
+    apigw --> api
+    api -- "presigned POST (5 min,<br/>type + size limits)" --> orig
+    web == "2 · upload photo directly" ==> orig
+    orig == "3 · ObjectCreated event" ==> sqs
+    sqs == "4 · trigger" ==> worker
+    sqs -. "after max retries" .-> dlq
+    worker -- "read original" --> orig
+    worker == "5 · write thumbnail" ==> thumbs
+    worker == "5 · conditional put<br/>(only if new)" ==> ddb
+    api -- "query / update / delete" --> ddb
+    api -. "signed URLs" .-> cdn
+    cdn -- "thumbnails" --> thumbs
+    web -- "fetch thumbnails" --> cdn
+    api -.-> cw
+    worker -.-> cw
+
+    classDef inferred stroke-dasharray: 5 4,stroke:#888,fill:#fafafa;
+    classDef measured fill:#e3eefc,stroke:#2f6fd6,stroke-width:2px;
+    classDef store fill:#fff7e6,stroke:#c98a1a;
+
+    class sqs,worker measured;
+    class orig,thumbs,ddb store;

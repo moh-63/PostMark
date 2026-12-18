@@ -267,3 +267,7 @@ volume/
 
 # --- Personal notes for Claude Code (kept local, not public) ---
 CLAUDE.md
+
+# --- Frontend (Vite) ---
+node_modules/
+.vite/

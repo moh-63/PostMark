@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1010" viewBox="0 0 1600 1010" font-family="Inter,Helvetica,Arial,sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b6a65"/></marker><marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fd6"/></marker></defs>
+<rect width="1600" height="1010" fill="#fff"/>
+<text x="40" y="52" font-size="24" font-weight="700" fill="#1d1d1b">PostMark — system design (v2)</text>
+<rect x="290" y="90" width="1270" height="760" rx="14" fill="#f7f6f2" stroke="#d6d3ca"/>
+<text x="306" y="114" font-size="14" font-weight="600" fill="#6b6a65">AWS (region) — everything here is defined in Terraform</text>
+<rect x="300" y="860" width="730" height="120" rx="14" fill="#f7f6f2" stroke="#d6d3ca"/>
+<text x="316" y="884" font-size="14" font-weight="600" fill="#6b6a65">Build &amp; delivery</text>
+<text x="1100" y="140" font-size="14" fill="#4a4944">1 get presigned URL · 2 upload straight to S3 · 3 S3 event</text>
+<text x="1100" y="162" font-size="14" fill="#4a4944">4 queue triggers worker · 5 thumbnail + record · 6 read API</text>
+<text x="1100" y="184" font-size="14" fill="#4a4944">Blue: stages measured in RQ1/RQ2 · Cream: storage</text>
+<polyline points="145,300 145,210" fill="none" stroke="#8a8880" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="240,330 275,330 275,170 330,170" fill="none" stroke="#8a8880" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="240,370 330,370" fill="none" stroke="#8a8880" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="425,330 425,210" fill="none" stroke="#8a8880" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="520,370 580,370" fill="none" stroke="#8a8880" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="770,370 1100,370" fill="none" stroke="#8a8880" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="675,420 675,500 470,500 470,560" fill="none" stroke="#8a8880" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="240,600 330,600" fill="none" stroke="#2f6fd6" stroke-width="2.4" marker-end="url(#ahb)"/>
+<polyline points="520,600 580,600" fill="none" stroke="#2f6fd6" stroke-width="2.4" marker-end="url(#ahb)"/>
+<polyline points="770,600 830,600" fill="none" stroke="#2f6fd6" stroke-width="2.4" marker-end="url(#ahb)"/>
+<polyline points="675,640 675,720" fill="none" stroke="#8a8880" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<polyline points="1020,600 1100,600" fill="none" stroke="#2f6fd6" stroke-width="2.4" marker-end="url(#ahb)"/>
+<polyline points="925,550 925,460 1195,460 1195,420" fill="none" stroke="#2f6fd6" stroke-width="2.4" marker-end="url(#ahb)"/>
+<polyline points="1290,600 1340,600" fill="none" stroke="#8a8880" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="1435,560 1435,410" fill="none" stroke="#8a8880" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="1435,640 1435,830 145,830 145,660" fill="none" stroke="#8a8880" stroke-width="1.6" marker-end="url(#ah)"/>
+<polyline points="520,925 580,925" fill="none" stroke="#8a8880" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="155.0" y="260.0" font-size="13" text-anchor="start" fill="#3d3c38" paint-order="stroke" stroke="#f7f6f2" stroke-width="5">map tiles</text>
+<text x="285.0" y="255.0" font-size="13" text-anchor="start" fill="#3d3c38" paint-order="stroke" stroke="#f7f6f2" stroke-width="5">sign in → token</text>
+<text x="285.0" y="362.0" font-size="13" text-anchor="middle" fill="#3d3c38" paint-order="stroke" stroke="#f7f6f2" stroke-width="5">1 · 6</text>
+<text x="435.0" y="275.0" font-size="13" text-anchor="start" fill="#3d3c38" paint-order="stroke" stroke="#f7f6f2" stroke-width="5">JWT authorizer</text>
+<text x="935.0" y="362.0" font-size="13" text-anchor="middle" fill="#3d3c38" paint-order="stroke" stroke="#f7f6f2" stroke-width="5">trips · reads · deletes</text>
+<text x="572.5" y="492.0" font-size="13" text-anchor="middle" fill="#3d3c38" paint-order="stroke" stroke="#f7f6f2" stroke-width="5">presigned POST (5 min)</text>
+<text x="285.0" y="592.0" font-size="13" text-anchor="middle" fill="#3d3c38" paint-order="stroke" stroke="#f7f6f2" stroke-width="5">2</text>
+<text x="550.0" y="592.0" font-size="13" text-anchor="middle" fill="#3d3c38" paint-order="stroke" stroke="#f7f6f2" stroke-width="5">3</text>
+<text x="800.0" y="592.0" font-size="13" text-anchor="middle" fill="#3d3c38" paint-order="stroke" stroke="#f7f6f2" stroke-width="5">4</text>
+<text x="685.0" y="685.0" font-size="13" text-anchor="start" fill="#3d3c38" paint-order="stroke" stroke="#f7f6f2" stroke-width="5">after retries</text>
+<text x="1060.0" y="592.0" font-size="13" text-anchor="middle" fill="#3d3c38" paint-order="stroke" stroke="#f7f6f2" stroke-width="5">5</text>
+<text x="1060.0" y="452.0" font-size="13" text-anchor="middle" fill="#3d3c38" paint-order="stroke" stroke="#f7f6f2" stroke-width="5">5 write if new</text>
+<text x="790.0" y="822.0" font-size="13" text-anchor="middle" fill="#3d3c38" paint-order="stroke" stroke="#f7f6f2" stroke-width="5">thumbnails + app files via the CDN</text>
+<text x="550.0" y="917.0" font-size="13" text-anchor="middle" fill="#3d3c38" paint-order="stroke" stroke="#f7f6f2" stroke-width="5">deploy</text>
+<rect x="50" y="130" width="190" height="80" rx="10" fill="#ffffff" stroke="#b9b6ad" stroke-width="1.5"/>
+<text x="145.0" y="167.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">OpenStreetMap</text>
+<text x="145.0" y="188.5" font-size="13" text-anchor="middle" fill="#4a4944">map tiles (external)</text>
+<rect x="50" y="300" width="190" height="360" rx="10" fill="#ffffff" stroke="#b9b6ad" stroke-width="1.5"/>
+<text x="145.0" y="460.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">Browser web app</text>
+<text x="145.0" y="481.5" font-size="13" text-anchor="middle" fill="#4a4944">Leaflet map</text>
+<text x="145.0" y="498.5" font-size="13" text-anchor="middle" fill="#4a4944">day timeline</text>
+<text x="145.0" y="515.5" font-size="13" text-anchor="middle" fill="#4a4944">trips · upload · share</text>
+<rect x="330" y="130" width="190" height="80" rx="10" fill="#ffffff" stroke="#b9b6ad" stroke-width="1.5"/>
+<text x="425.0" y="167.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">Cognito / JWT</text>
+<text x="425.0" y="188.5" font-size="13" text-anchor="middle" fill="#4a4944">register · login · logout</text>
+<rect x="580" y="130" width="190" height="80" rx="10" fill="#ffffff" stroke="#b9b6ad" stroke-width="1.5"/>
+<text x="675.0" y="167.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">CloudWatch</text>
+<text x="675.0" y="188.5" font-size="13" text-anchor="middle" fill="#4a4944">logs · metrics · budget alarm</text>
+<rect x="330" y="330" width="190" height="80" rx="10" fill="#ffffff" stroke="#b9b6ad" stroke-width="1.5"/>
+<text x="425.0" y="359.0" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">API Gateway</text>
+<text x="425.0" y="380.0" font-size="13" text-anchor="middle" fill="#4a4944">HTTP API · JWT check</text>
+<text x="425.0" y="397.0" font-size="13" text-anchor="middle" fill="#4a4944">throttling</text>
+<rect x="580" y="320" width="190" height="100" rx="10" fill="#ffffff" stroke="#b9b6ad" stroke-width="1.5"/>
+<text x="675.0" y="350.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">API Lambda</text>
+<text x="675.0" y="371.5" font-size="13" text-anchor="middle" fill="#4a4944">FastAPI + Mangum</text>
+<text x="675.0" y="388.5" font-size="13" text-anchor="middle" fill="#4a4944">upload · read · trips</text>
+<text x="675.0" y="405.5" font-size="13" text-anchor="middle" fill="#4a4944">share · delete</text>
+<path d="M1100,330 v80 a95.0,10 0 0 0 190,0 v-80" fill="#fff7e6" stroke="#c98a1a" stroke-width="1.5"/>
+<ellipse cx="1195.0" cy="330" rx="95.0" ry="10" fill="#fff7e6" stroke="#c98a1a" stroke-width="1.5"/>
+<text x="1195.0" y="376.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">DynamoDB</text>
+<text x="1195.0" y="397.5" font-size="13" text-anchor="middle" fill="#4a4944">trips · photo records</text>
+<path d="M330,570 v60 a95.0,10 0 0 0 190,0 v-60" fill="#fff7e6" stroke="#c98a1a" stroke-width="1.5"/>
+<ellipse cx="425.0" cy="570" rx="95.0" ry="10" fill="#fff7e6" stroke="#c98a1a" stroke-width="1.5"/>
+<text x="425.0" y="606.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">S3 originals</text>
+<text x="425.0" y="627.5" font-size="13" text-anchor="middle" fill="#4a4944">private</text>
+<rect x="580" y="560" width="190" height="80" rx="10" fill="#e3eefc" stroke="#2f6fd6" stroke-width="2.2"/>
+<text x="675.0" y="597.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">SQS queue</text>
+<text x="675.0" y="618.5" font-size="13" text-anchor="middle" fill="#4a4944">at-least-once · retries</text>
+<rect x="580" y="720" width="190" height="70" rx="10" fill="#ffffff" stroke="#b9b6ad" stroke-width="1.5"/>
+<text x="675.0" y="752.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">Dead-letter queue</text>
+<text x="675.0" y="773.5" font-size="13" text-anchor="middle" fill="#4a4944">failed after retries</text>
+<rect x="830" y="550" width="190" height="100" rx="10" fill="#e3eefc" stroke="#2f6fd6" stroke-width="2.2"/>
+<text x="925.0" y="580.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">Worker Lambda</text>
+<text x="925.0" y="601.5" font-size="13" text-anchor="middle" fill="#4a4944">EXIF + thumbnail (Pillow)</text>
+<text x="925.0" y="618.5" font-size="13" text-anchor="middle" fill="#4a4944">offline geocoder</text>
+<text x="925.0" y="635.5" font-size="13" text-anchor="middle" fill="#4a4944">idempotent write</text>
+<path d="M1100,570 v60 a95.0,10 0 0 0 190,0 v-60" fill="#fff7e6" stroke="#c98a1a" stroke-width="1.5"/>
+<ellipse cx="1195.0" cy="570" rx="95.0" ry="10" fill="#fff7e6" stroke="#c98a1a" stroke-width="1.5"/>
+<text x="1195.0" y="606.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">S3 thumbnails</text>
+<text x="1195.0" y="627.5" font-size="13" text-anchor="middle" fill="#4a4944">private</text>
+<rect x="1340" y="560" width="190" height="80" rx="10" fill="#ffffff" stroke="#b9b6ad" stroke-width="1.5"/>
+<text x="1435.0" y="597.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">CloudFront</text>
+<text x="1435.0" y="618.5" font-size="13" text-anchor="middle" fill="#4a4944">CDN · signed URLs</text>
+<path d="M1340,340 v60 a95.0,10 0 0 0 190,0 v-60" fill="#fff7e6" stroke="#c98a1a" stroke-width="1.5"/>
+<ellipse cx="1435.0" cy="340" rx="95.0" ry="10" fill="#fff7e6" stroke="#c98a1a" stroke-width="1.5"/>
+<text x="1435.0" y="376.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">S3 web bucket</text>
+<text x="1435.0" y="397.5" font-size="13" text-anchor="middle" fill="#4a4944">HTML / JS / CSS</text>
+<rect x="330" y="890" width="190" height="70" rx="10" fill="#ffffff" stroke="#b9b6ad" stroke-width="1.5"/>
+<text x="425.0" y="922.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">GitHub Actions</text>
+<text x="425.0" y="943.5" font-size="13" text-anchor="middle" fill="#4a4944">tests · lint · gitleaks</text>
+<rect x="580" y="890" width="190" height="70" rx="10" fill="#ffffff" stroke="#b9b6ad" stroke-width="1.5"/>
+<text x="675.0" y="922.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">Terraform</text>
+<text x="675.0" y="943.5" font-size="13" text-anchor="middle" fill="#4a4944">create / destroy all AWS</text>
+<rect x="830" y="890" width="190" height="70" rx="10" fill="#ffffff" stroke="#b9b6ad" stroke-width="1.5"/>
+<text x="925.0" y="922.5" font-size="16" font-weight="700" text-anchor="middle" fill="#1d1d1b">LocalStack</text>
+<text x="925.0" y="943.5" font-size="13" text-anchor="middle" fill="#4a4944">local dev copy of AWS</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpkOWNlNWU2Zi02ODJhLTQ4ODAtYmIyMi00Nzk0Njk2M2Q5Y2MAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaIX4yzLA/OplXq52GBEnbuUAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpiMTc3ODE1Ni1mYTYyLTRhZTUtODYwMy1lNjYzZDBjMGY2M2FscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoDQqQY/OmJchf/JL3JjZXZgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggjDwVxWyk7gDIAc0f1pPxfeNln4c1aWU+XzHCf3tTOW6kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaDKO6ElrME32g/8XqAPkGX0AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIJbfHvrRAZTxIrBhKtt1Z9MP6KNshtiXcts0BhUIdtl3ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GS+KZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmQ5Y2U1ZTZmLTY4MmEtNDg4MC1iYjIyLTQ3OTQ2OTYzZDljYy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmE1MTM3Mzc5LWNkYWYtNGNkMC04N2M2LWZkNjE2M2JmOWZhMHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCMPBXFbKTuAMgBzR/Wk/F942WfhzVpZT5fMcJ/e1M5bqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggftLDHgN/JoeUz5pt7foP93gX+DPGsK5eqLiFkWO044GiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggmOgz1YZKl9rl0VdnaLlbvJKmXGDgji0C75MJKwf7VXx0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQKjg7nvQN/ZKF8cYYx8yvW+UKRWExO3OBaow96D9pIeu8Hs37fYVIrfmEhzZaf7h7u4xLmvQqHvMh70Ri5GPaj8=</c2pa:manifest></metadata></svg>

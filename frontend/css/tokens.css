@@ -1,0 +1,146 @@
+/* PostMark design tokens · v1 layout · Court Green palette (13 Dec 2026)
+   See DESIGN.md for roles. Pages use these variables, never raw values. */
+
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Karla:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap");
+
+:root {
+  color-scheme: light dark;
+
+  /* Color · light */
+  --paper: #F3EEE2;
+  --paper-deep: #E6DFCC;
+  --shell: #FBF8F1;
+  --ink: #1D1B17;
+  --ink-soft: #5F584D;
+  --line: #D3C9B3;
+  --primary: #1E4634;      /* court green: actions, links, selection */
+  --primary-deep: #12301F;
+  --on-primary: #FBF8F1;
+  --map: #D5E0D3;
+  --accent: #A6482A;       /* clay: stamps and postmarks only */
+  --secondary: #E2C98F;    /* straw: secondary button */
+  --on-secondary: #1D1B17;
+  --success: #2E6A43;
+  --warning: #8F5E10;
+  --error: #A8322A;
+
+  /* Typography */
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Karla", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+
+  --text-display: 4.5rem;   --lh-display: 4.25rem;  --track-display: -0.0625rem;
+  --text-h1: 3rem;          --lh-h1: 3.25rem;       --track-h1: -0.03125rem;
+  --text-h2: 2rem;          --lh-h2: 2.375rem;
+  --text-h3: 1.375rem;      --lh-h3: 1.75rem;
+  --text-body-lg: 1.125rem; --lh-body-lg: 1.875rem;
+  --text-body: 1rem;        --lh-body: 1.625rem;
+  --text-small: 0.875rem;   --lh-small: 1.375rem;
+  --text-label: 0.75rem;    --lh-label: 1rem;       --track-label: 0.09375rem;
+  --text-mono: 0.75rem;     --lh-mono: 1rem;        --track-mono: 0.0625rem;
+
+  /* Spacing (8-based) */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
+  --space-9: 96px; --space-10: 120px;
+  --section-pad: var(--space-10);
+  --content-width: 1200px;
+  --text-width: 680px;
+  --appbar-h: 72px;
+  --panel-w: 400px;
+  --tabbar-h: 64px;
+
+  /* Shape */
+  --radius-pill: 999px;
+  --radius-md: 8px;
+  --radius-sm: 4px;
+  --border: 1.5px solid var(--ink);
+  --hairline: 1px solid var(--line);
+
+  /* Depth: hard offset shadows, no blur */
+  --shadow-sm: 3px 3px 0 var(--ink);
+  --shadow-md: 6px 6px 0 var(--ink);
+  --shadow-photo: 10px 10px 0 var(--primary-deep);
+
+  /* Motion */
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --dur-fast: 120ms;
+  --dur-panel: 240ms;
+  --tilt: 1.5deg;          /* marketing postcards only */
+
+  --focus-ring: 3px solid var(--primary);
+  --map-tile-filter: saturate(0.6) sepia(0.15);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #161512;
+    --paper-deep: #1F1D19;
+    --shell: #211F1A;
+    --ink: #EDE6D6;
+    --ink-soft: #B5AC9B;
+    --line: #34302A;
+    --primary: #8DBF9F;
+    --primary-deep: #0B1A12;
+    --on-primary: #161512;
+    --map: #22352A;
+    --accent: #E0855F;
+    --secondary: #4A4232;
+    --on-secondary: #EDE6D6;
+    --success: #8CC79D;
+    --warning: #E2B15E;
+    --error: #EE8A7E;
+    --shadow-sm: 3px 3px 0 #000;
+    --shadow-md: 6px 6px 0 #000;
+    --map-tile-filter: invert(0.9) hue-rotate(180deg) saturate(0.5);
+  }
+}
+
+@media (max-width: 599px) {
+  :root {
+    --section-pad: var(--space-8);
+    --text-display: 2.75rem; --lh-display: 2.75rem;
+    --text-h1: 2.125rem;     --lh-h1: 2.375rem;
+    --text-h2: 1.625rem;     --lh-h2: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur-panel: 0ms; --tilt: 0deg; }
+}
+
+/* Base */
+html { background: var(--paper); color: var(--ink); font: var(--text-body)/var(--lh-body) var(--font-body); }
+h1, h2, h3, .display { font-family: var(--font-display); font-weight: 600; margin: 0; }
+h1 { font-size: var(--text-h1); line-height: var(--lh-h1); letter-spacing: var(--track-h1); }
+h2 { font-size: var(--text-h2); line-height: var(--lh-h2); }
+h3 { font-size: var(--text-h3); line-height: var(--lh-h3); }
+em.accent { font-style: italic; color: var(--primary); }
+a { color: var(--primary); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: var(--focus-ring); outline-offset: 3px; }
+.label { font: 700 var(--text-label)/var(--lh-label) var(--font-body); letter-spacing: var(--track-label); text-transform: uppercase; }
+.mono  { font: 500 var(--text-mono)/var(--lh-mono) var(--font-mono); letter-spacing: var(--track-mono); text-transform: uppercase; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); height: 48px; padding: 0 var(--space-5);
+  border: var(--border); border-radius: var(--radius-pill); box-shadow: var(--shadow-sm);
+  font: 700 var(--text-body)/1 var(--font-body); cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.btn:active { transform: translate(3px, 3px); box-shadow: none; }
+.btn:disabled { opacity: .4; box-shadow: none; cursor: not-allowed; }
+.btn--primary { background: var(--primary); color: var(--on-primary); }
+.btn--primary:hover { background: var(--primary-deep); }
+.btn--secondary { background: var(--secondary); color: var(--on-secondary); }
+.btn--quiet { background: none; border-color: transparent; box-shadow: none; color: var(--primary); }
+.btn--sm { height: 40px; padding: 0 var(--space-4); font-size: var(--text-small); }
+
+/* Inputs */
+.input { height: 48px; padding: 0 var(--space-4); background: var(--shell); color: var(--ink);
+  border: 1.5px solid var(--line); border-radius: var(--radius-md); font: inherit; }
+.input:focus { border-color: var(--primary); outline: none; }
+.input[aria-invalid="true"] { border-color: var(--error); }
+
+/* Cards, stamp */
+.card { background: var(--shell); border: var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+.stamp { color: var(--accent); border: 1.5px dashed var(--accent); padding: var(--space-1) var(--space-2); font-family: var(--font-mono); }
