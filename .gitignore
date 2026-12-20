@@ -274,3 +274,6 @@ node_modules/
 
 # --- Terraform backend config (names an account-specific bucket) ---
 infra/backend.hcl
+
+# --- Original photo downloads (optimised copies live in frontend/img) ---
+/assets/
