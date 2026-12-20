@@ -10,26 +10,26 @@ Code uses the CSS variables in `tokens.css`. Pages never use raw hex values. The
 
 There is one primary color, green, and one accent, clay. Each color has one job.
 
-| Token | Light | Dark | Role |
-|---|---|---|---|
-| `--paper` | #F3EEE2 | #161512 | Page background (ivory paper) |
-| `--paper-deep` | #E6DFCC | #1F1D19 | Alternate sections, side panel, footer strip |
-| `--shell` | #FBF8F1 | #211F1A | Cards, inputs, postcard faces, sheets |
-| `--ink` | #1D1B17 | #EDE6D6 | Body text, headings, 1.5px borders |
-| `--ink-soft` | #5F584D | #B5AC9B | Secondary text, captions, metadata |
-| `--line` | #D3C9B3 | #34302A | Hairlines, dividers, input borders at rest |
-| `--primary` | #1E4634 | #8DBF9F | Court green: primary buttons, links, active nav, selected pin, italic accent word |
-| `--primary-deep` | #12301F | #0B1A12 | Hover/pressed primary, photo shadow, band sections |
-| `--on-deep` | #FBF8F1 | #EDE6D6 | Text on `--primary-deep` bands (light in both modes; added 14 Dec after a dark-mode contrast bug) |
-| `--on-deep-accent` | #E2C98F | #E2C98F | The accent word on `--primary-deep` bands |
-| `--map` | #D5E0D3 | #22352A | Map land tint, info backgrounds |
-| `--accent` | #A6482A | #E0855F | Clay: stamps, postmark dates, "new" markers. Never a button |
-| `--secondary` | #E2C98F | #4A4232 | Secondary button fill (straw), highlights |
-| `--success` | #2E6A43 | #8CC79D | Upload done, saved |
-| `--warning` | #8F5E10 | #E2B15E | No GPS in photo, partial upload |
-| `--error` | #A8322A | #EE8A7E | Failed upload, form errors |
+The site is always light: there is no dark palette (decided 20 Dec 2026), so it looks the same as the Figma design on every device.
 
-Contrast, light mode:
+| Token | Value | Role |
+|---|---|---|
+| `--paper` | #F3EEE2 | Page background (ivory paper) |
+| `--paper-deep` | #E6DFCC | Alternate sections, side panel, footer strip |
+| `--shell` | #FBF8F1 | Cards, inputs, postcard faces, sheets |
+| `--ink` | #1D1B17 | Body text, headings, 1.5px borders |
+| `--ink-soft` | #5F584D | Secondary text, captions, metadata |
+| `--line` | #D3C9B3 | Hairlines, dividers, input borders at rest |
+| `--primary` | #1E4634 | Court green: primary buttons, links, active nav, selected pin, italic accent word |
+| `--primary-deep` | #12301F | Hover/pressed primary, photo shadow, band sections |
+| `--map` | #D5E0D3 | Map land tint, info backgrounds |
+| `--accent` | #A6482A | Clay: stamps, postmark dates, "new" markers. Never a button |
+| `--secondary` | #E2C98F | Secondary button fill (straw), highlights |
+| `--success` | #2E6A43 | Upload done, saved |
+| `--warning` | #8F5E10 | No GPS in photo, partial upload |
+| `--error` | #A8322A | Failed upload, form errors |
+
+Contrast:
 - ink on paper: 14.9:1
 - ink-soft on paper: 6.1:1
 - shell text on a primary button: 10.0:1
@@ -37,7 +37,7 @@ Contrast, light mode:
 - accent on paper: 5.1:1
 - primary links on paper: 9.2:1
 
-All are AA or better. In dark mode, text on a primary button uses dark ink (`--on-primary`), not shell.
+All are AA or better.
 
 Rules:
 - Green is the only interactive color. If something is green, it can be clicked or it is selected.
@@ -54,7 +54,7 @@ Rules:
 | Data | IBM Plex Mono 500 | Coordinates, dates, counts, EXIF, labels on stamps |
 
 | Token | Size / line height | Tracking | Use |
-|---|---|---|---|
+|---|---|---|
 | display | 72/68 (mobile 44/44) | −1 | Landing hero only |
 | h1 | 48/52 (mobile 34/38) | −0.5 | Page titles |
 | h2 | 32/38 (mobile 26/32) | 0 | Section titles |
@@ -134,7 +134,7 @@ Keep text columns at 680px max (about 65 characters).
 
 - Photos are the user's own and are shown uncropped on the detail page, matted on cards.
 - Icons: Lucide, 1.5px stroke, 20/24px, colored `--ink`. They are never emoji.
-- Map: Leaflet with OSM tiles, softened with `--map-tile-filter` on the tile layer. Dark mode uses its own filter.
+- Map: Leaflet with OSM tiles, softened with `--map-tile-filter` on the tile layer.
 - Texture: an optional paper grain at 4% opacity on `--paper` only. It never sits behind text in panels.
 
 ## 7. Motion and accessibility
