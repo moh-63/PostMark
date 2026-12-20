@@ -18,6 +18,14 @@ permissions:
 jobs:
   checks:
     uses: ./.github/workflows/ci.yml
+    # A reused workflow may not request more permissions than its caller
+    # grants, even for a job it will skip: ci.yml's plan job asks for
+    # id-token: write, so without this GitHub refuses to start the whole run
+    # ("startup_failure", bug 007).
+    permissions:
+      contents: read
+      id-token: write
+    secrets: inherit # reused workflows get no secrets unless passed on
 
   deploy:
     needs: checks
