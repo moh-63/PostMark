@@ -30,7 +30,10 @@ jobs:
   deploy:
     needs: checks
     runs-on: ubuntu-latest
-    environment: production # shows deployments on GitHub; can require approval
+    # No `environment:` on purpose. With one, GitHub's OIDC subject becomes
+    # "...:environment:production" and no longer names the branch; the AWS
+    # deploy role trusts only "...:ref:refs/heads/main", so AWS itself
+    # guarantees that only main can deploy (bug 008).
     permissions:
       contents: read
       id-token: write
@@ -76,7 +79,7 @@ jobs:
       - name: Browser end-to-end test
         run: scripts/e2e_browser.sh
       - name: Keep the screenshots
-        if: always()
+        if: always() && hashFiles('build/e2e-shots/*.png') != ''  # only when the browser test ran
         uses: actions/upload-artifact@v7
         with:
           name: e2e-screenshots
