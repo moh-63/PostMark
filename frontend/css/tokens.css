@@ -5,7 +5,7 @@
    no request to Google from users' browsers, and a stricter CSP. */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light; /* always light Court Green, even when the OS is in dark mode */
 
   /* Color · light */
   --paper: #F3EEE2;
@@ -17,8 +17,6 @@
   --primary: #1E4634;      /* court green: actions, links, selection */
   --primary-deep: #12301F;
   --on-primary: #FBF8F1;
-  --on-deep: #FBF8F1;         /* text on --primary-deep bands: light in both modes */
-  --on-deep-accent: #E2C98F;  /* accent word on --primary-deep bands */
   --map: #D5E0D3;
   --accent: #A6482A;       /* clay: stamps and postmarks only */
   --secondary: #E2C98F;    /* straw: secondary button */
@@ -74,33 +72,6 @@
 
   --focus-ring: 3px solid var(--primary);
   --map-tile-filter: saturate(0.6) sepia(0.15);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #161512;
-    --paper-deep: #1F1D19;
-    --shell: #211F1A;
-    --ink: #EDE6D6;
-    --ink-soft: #B5AC9B;
-    --line: #34302A;
-    --primary: #8DBF9F;
-    --primary-deep: #0B1A12;
-    --on-primary: #161512;
-    --on-deep: #EDE6D6;
-    --on-deep-accent: #E2C98F;
-    --map: #22352A;
-    --accent: #E0855F;
-    --secondary: #4A4232;
-    --on-secondary: #EDE6D6;
-    --success: #8CC79D;
-    --warning: #E2B15E;
-    --error: #EE8A7E;
-    --shadow-sm: 3px 3px 0 #000;
-    --shadow-lift: 5px 5px 0 #000;
-    --shadow-md: 6px 6px 0 #000;
-    --map-tile-filter: invert(0.9) hue-rotate(180deg) saturate(0.5);
-  }
 }
 
 @media (max-width: 599px) {
