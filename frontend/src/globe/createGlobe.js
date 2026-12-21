@@ -29,6 +29,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { feature, mesh } from "topojson-client";
 import worldUrl from "world-atlas/countries-50m.json?url";
 import {
+  angleForScreenOffset,
   clusterPins,
   clusterThreshold,
   distanceToFit,
@@ -52,6 +53,8 @@ const MAX_DISTANCE = 6;
 const START_ROTATION = -2.0; // facing Europe/Africa
 const IDLE_RESUME_MS = 4000;
 const FLY_MS = 1200;
+const CARD_GAP = 18; // px between a pin and the bottom of its card (matches the popup transform)
+const CARD_MARGIN = 12; // px kept free around the card inside the globe
 
 export class GlobeUnavailableError extends Error {}
 
@@ -258,17 +261,70 @@ export async function createGlobe(container, options = {}) {
   }
 
   // --- popup anchored to a pin ----------------------------------------------------
-  function openPopup(pin) {
-    const node = options.renderPopup?.(pin);
+  function openPopup(pin, node = options.renderPopup?.(pin)) {
     if (!node) return;
     const entry = [...pinNodes.values()].find((e) => e.cluster.pins.some((p) => p === pin));
     if (!entry) return;
     popup.replaceChildren(node);
+    popup.style.visibility = "";
     popup.hidden = false;
     popupFor = entry.cluster.key;
+    // Place it before the browser paints: otherwise the card showed for one
+    // frame at the globe's top-left corner, then jumped next to its pin.
+    placePins();
     pauseAutoRotate();
     wake();
   }
+  /** Height of a card before it is shown (rendered invisibly, then measured). */
+  function measureCard(node) {
+    popup.replaceChildren(node);
+    popup.style.visibility = "hidden";
+    popup.hidden = false;
+    const height = popup.offsetHeight;
+    popup.hidden = true;
+    popup.style.visibility = "";
+    return height;
+  }
+
+  /**
+   * Where to aim the camera so the pin sits low enough for its card to fit
+   * above it: centred if there is room, otherwise further down. Aiming north
+   * of the pin moves it down the screen. The camera looks at the globe at an
+   * angle, so "north" is not exactly "down": instead of trusting the
+   * approximation, place a probe camera at each candidate aim, project the
+   * pin exactly as the real camera would, and bisect until it lands on the
+   * wanted pixel. Cheap (no rendering), and still one smooth flight.
+   */
+  const probe = camera.clone();
+  function aimFor(pin, cardHeight, distance) {
+    const h = container.clientHeight;
+    const needed = cardHeight ? cardHeight + CARD_GAP + CARD_MARGIN : 0;
+    const wantY = Math.min(h - 2 * CARD_MARGIN, Math.max(h / 2, needed)); // px from the top
+    if (wantY <= h / 2 + 1) return { lat: pin.lat, lon: pin.lon };
+
+    const pinWorld = new Vector3(...latLonToXYZ(pin.lat, pin.lon, R)).applyMatrix4(group.matrixWorld);
+    probe.aspect = camera.aspect;
+    probe.updateProjectionMatrix();
+    const pinYFor = (lat) => {
+      const dir = new Vector3(...latLonToXYZ(lat, pin.lon, 1)).applyMatrix4(group.matrixWorld).normalize();
+      probe.position.copy(dir.multiplyScalar(distance));
+      probe.lookAt(0, 0, 0);
+      probe.updateMatrixWorld();
+      return ((1 - pinWorld.clone().project(probe).y) / 2) * h;
+    };
+    // Bracket with the approximation, then bisect on latitude.
+    const guess = angleForScreenOffset(wantY - h / 2, { distance, fovDeg: FOV, viewportHeight: h, radius: R });
+    let lo = pin.lat;
+    let hi = Math.min(85, pin.lat + (2 * guess * 180) / Math.PI + 1);
+    if (pinYFor(hi) < wantY) return { lat: hi, lon: pin.lon }; // as far as it can go
+    for (let i = 0; i < 30; i++) {
+      const mid = (lo + hi) / 2;
+      if (pinYFor(mid) < wantY) lo = mid;
+      else hi = mid;
+    }
+    return { lat: (lo + hi) / 2, lon: pin.lon };
+  }
+
   function closePopup() {
     if (popup.hidden) return;
     popup.hidden = true;
@@ -301,7 +357,11 @@ export async function createGlobe(container, options = {}) {
       node.style.pointerEvents = fade.clickable ? "auto" : "none"; // hidden pins cannot be clicked
       node.dataset.clickable = String(fade.clickable);
       if (entry.cluster.key === popupFor) {
-        popup.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, calc(-100% - 18px))`;
+        // Keep the card inside the globe sideways: near an edge it slides in
+        // rather than being cut off (it stays above its pin vertically).
+        const half = popup.offsetWidth / 2 + CARD_MARGIN;
+        const cardX = Math.min(w - half, Math.max(half, x));
+        popup.style.transform = `translate3d(${cardX.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, calc(-100% - ${CARD_GAP}px))`;
         if (!fade.clickable) closePopup(); // the pin went round the horizon
       }
     }
@@ -437,14 +497,25 @@ export async function createGlobe(container, options = {}) {
     async showPin(pin) {
       const target = pins.find((p) => p.city === pin.city && p.country_code === pin.country_code);
       if (!target) return;
-      await flyTo(target.lat, target.lon, Math.min(camera.position.length(), 2.6));
+      closePopup();
+      // Measure the card first, so one flight lands the pin where its whole
+      // card fits above it (on phones the globe is shorter than centre + card).
+      const card = options.renderPopup?.(target) ?? null;
+      const cardHeight = card ? measureCard(card) : 0;
+      let distance = Math.min(camera.position.length(), 2.6);
+      let aim = aimFor(target, cardHeight, distance);
+      await flyTo(aim.lat, aim.lon, distance);
       rebuildClusters();
       placePins();
       const entry = [...pinNodes.values()].find((e) => e.cluster.pins.includes(target));
-      if (entry?.cluster.isCluster) await flyTo(target.lat, target.lon, MIN_DISTANCE);
+      if (entry?.cluster.isCluster) {
+        distance = MIN_DISTANCE; // split it out of its cluster
+        aim = aimFor(target, cardHeight, distance);
+        await flyTo(aim.lat, aim.lon, distance);
+      }
       rebuildClusters();
       placePins();
-      openPopup(target);
+      if (card) openPopup(target, card);
     },
     openPopup,
     closePopup,

@@ -167,3 +167,25 @@ export function distanceToFit(angularRadius, { fovDeg, aspect, min, max, radius 
   const inFront = (radius / Math.cos(angularRadius)) * 1.05;
   return Math.min(max, Math.max(min, inView, inFront));
 }
+
+/**
+ * How far (radians) to aim the camera past a pin so that the pin appears
+ * `px` pixels below the centre of the view, e.g. to make room for its card
+ * above it. A surface point at angle a from the view centre appears
+ * f * R sin(a) / (d - R cos(a)) pixels from the centre (f = focal length in
+ * pixels); that grows with a, so solve it by bisection up to the horizon.
+ */
+export function angleForScreenOffset(px, { distance, fovDeg, viewportHeight, radius = 1 }) {
+  if (px <= 0) return 0;
+  const focal = viewportHeight / 2 / Math.tan((fovDeg * DEG) / 2);
+  const offset = (a) => (focal * radius * Math.sin(a)) / (distance - radius * Math.cos(a));
+  let lo = 0;
+  let hi = Math.acos(radius / distance) * 0.95; // stay inside the visible cap
+  if (offset(hi) <= px) return hi;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (offset(mid) < px) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}

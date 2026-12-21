@@ -237,6 +237,8 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--primary); }
 .trips-panel__footer { margin-top: auto; }
 .trips-map { position: relative; }
 .trips-map .globe-host { position: absolute; inset: 0; }
+/* While a pin's card is open it names the place: hide the trip badge so it never covers the card. */
+.trips-map:has(.globe__popup:not([hidden])) .map-badge { display: none; }
 .map-badge { position: absolute; top: var(--space-5); left: var(--space-5); z-index: 500; display: inline-flex; gap: var(--space-2);
   align-items: center; padding: var(--space-2) var(--space-4); background: var(--shell); border: var(--border);
   border-radius: var(--radius-pill); box-shadow: var(--shadow-sm); }
