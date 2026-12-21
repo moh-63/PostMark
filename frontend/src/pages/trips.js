@@ -21,7 +21,13 @@ const globe = mountGlobeView({
   renderPopup: pinPopup,
   // Same as the Leaflet marker: a card with the city and "Open trip". Without
   // WebGL there is no globe to show a card on, so the list opens the trip.
-  onSelect: (pin, view) => (view.hasGlobe ? view.showPin(pin) : window.location.assign(tripUrl(pin))),
+  onSelect: async (pin, view) => {
+    if (!view.hasGlobe) return window.location.assign(tripUrl(pin));
+    // On phones the list is below the globe: scroll up first so the fly-to
+    // and the card are seen, then bring the pin round.
+    await view.bringIntoView();
+    await view.showPin(pin);
+  },
 });
 
 let data = { trips: [], pins: [], stats: {} };

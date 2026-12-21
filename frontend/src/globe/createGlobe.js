@@ -332,7 +332,7 @@ export async function createGlobe(container, options = {}) {
         fromLen: camera.position.length(),
         toDir: target,
         toLen: to,
-        start: performance.now(),
+        start: null, // set on the first visible frame, so the flight is seen in full
         resolve,
       };
       wake();
@@ -341,6 +341,7 @@ export async function createGlobe(container, options = {}) {
 
   function stepFlight(now) {
     if (!flight) return false;
+    flight.start ??= now;
     const t = Math.min(1, (now - flight.start) / FLY_MS);
     const e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; // ease in-out
     const dir = slerp(flight.fromDir, flight.toDir, e);
@@ -383,9 +384,13 @@ export async function createGlobe(container, options = {}) {
     dirty = true; // draw at least one frame
     startLoop();
   }
-  // A drag or wheel updates the controls, which emit "change": make sure the
-  // loop runs. (Only start it: tick() itself also triggers "change".)
-  controls.addEventListener("change", startLoop);
+  // Drags and wheel/trackpad zoom move the camera inside their own event
+  // handlers (OrbitControls calls update() there) and emit "change": that
+  // frame must be drawn. Waking only the loop was not enough: the next tick
+  // found nothing left to move, drew nothing and stopped, so a zoom on a
+  // still globe stayed invisible until the next drag. "change" only fires
+  // when the camera really moved, so this cannot keep the loop running.
+  controls.addEventListener("change", wake);
 
   const resizer = new ResizeObserver(() => {
     const w = container.clientWidth;

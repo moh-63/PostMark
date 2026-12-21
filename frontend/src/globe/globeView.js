@@ -45,6 +45,25 @@ export function mountGlobeView({ globeEl, listEl, label, renderPopup, onSelect }
     openPopup(pin) {
       globe?.openPopup(pin);
     },
+    /**
+     * Scroll the globe into view if it isn't (on phones the list sits below
+     * it), and resolve once it's there, so the fly-to that follows is seen.
+     */
+    async bringIntoView() {
+      const box = globeEl.getBoundingClientRect();
+      const appBar = document.getElementById("app-bar")?.offsetHeight ?? 0; // sticky: covers the top
+      const visible = box.top >= appBar && box.bottom <= window.innerHeight;
+      if (visible) return;
+      const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      globeEl.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+      if (!smooth) return;
+      // Wait for the scroll to finish ("scrollend" where supported, else a timeout).
+      await new Promise((resolve) => {
+        const done = () => resolve();
+        window.addEventListener("scrollend", done, { once: true });
+        setTimeout(done, 700);
+      });
+    },
     /** Release the WebGL context and listeners (also done on pagehide). */
     dispose() {
       disposed = true;
