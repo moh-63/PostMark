@@ -38,6 +38,9 @@ async function load() {
 function render() {
   const { trip } = detail;
   const { stats } = trip;
+  // From the earliest photo to the latest. The API computes start/end from
+  // the photos; the stats fallback (the same photo dates) keeps this page
+  // right against an API from before that change, e.g. during a deploy.
   const start = trip.start_date ?? stats.first_date;
   const end = trip.end_date ?? stats.last_date;
   const sameMonth = start && end && start.slice(0, 7) === end.slice(0, 7);

@@ -77,12 +77,15 @@ def days(photos: list[Photo]) -> list[Day]:
 
 def trip_view(item: dict, photos: list[Photo]) -> Trip:
     ordered = [p for p in sort_photos(photos) if p.status == "processed"]
+    trip_stats = stats(photos)
     return Trip(
         trip_id=item["trip_id"],
         name=item["name"],
-        start_date=item.get("start_date"),
-        end_date=item.get("end_date"),
+        # The trip runs from its earliest photo to its latest. Dates typed in
+        # by earlier versions (still on old items) are ignored.
+        start_date=trip_stats.first_date,
+        end_date=trip_stats.last_date,
         created_at=item["created_at"],
-        stats=stats(photos),
+        stats=trip_stats,
         cover_url=ordered[0].thumb_url if ordered else None,
     )

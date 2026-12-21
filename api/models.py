@@ -1,33 +1,26 @@
 """Request and response shapes. Pydantic validates every request against
 these before our code runs; invalid input becomes a 422 response."""
 
-from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import BaseModel, Field, StringConstraints
 
 TripName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 ContentType = Literal["image/jpeg", "image/png", "image/heic"]
 MAX_FILES_PER_REQUEST = 50
 
 
-class _Dates(BaseModel):
-    start_date: date | None = None
-    end_date: date | None = None
-
-    @model_validator(mode="after")
-    def end_after_start(self):
-        if self.start_date and self.end_date and self.end_date < self.start_date:
-            raise ValueError("the trip ends before it starts")
-        return self
+# A trip's dates are not typed in: they run from its earliest photo to its
+# latest (see views.trip_view). Older clients that still send start_date /
+# end_date are not rejected; Pydantic ignores unknown fields.
 
 
-class TripCreate(_Dates):
+class TripCreate(BaseModel):
     name: TripName
 
 
-class TripUpdate(_Dates):
-    name: TripName | None = None
+class TripUpdate(BaseModel):
+    name: TripName
 
 
 class Stats(BaseModel):
@@ -81,8 +74,8 @@ class Day(BaseModel):
 class Trip(BaseModel):
     trip_id: str
     name: str
-    start_date: str | None = None
-    end_date: str | None = None
+    start_date: str | None = None  # earliest photo's date (None: no dated photos yet)
+    end_date: str | None = None  # latest photo's date
     created_at: str
     stats: Stats = Stats()
     cover_url: str | None = None

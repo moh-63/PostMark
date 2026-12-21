@@ -23,9 +23,9 @@ All routes need a Cognito sign-in except `/health` and the interactive docs at `
 | Route | What it does |
 |---|---|
 | `GET /trips` | All trips with stats, plus one map pin per city across every trip |
-| `POST /trips` | Create a trip (name, optional dates) |
+| `POST /trips` | Create a trip (name only: its dates run from its earliest photo to its latest) |
 | `GET /trips/{id}` | One trip: photos (with signed thumbnail URLs), pins, day-by-day timeline, stats |
-| `PATCH /trips/{id}` / `DELETE /trips/{id}` | Rename or change dates / delete the trip with all its photos |
+| `PATCH /trips/{id}` / `DELETE /trips/{id}` | Rename / delete the trip with all its photos |
 | `POST /trips/{id}/uploads` | Presigned S3 uploads for up to 50 photos (500 per user per day) |
 | `GET /trips/{id}/photos/{photo_id}` | One photo; 404 while it is still processing |
 | `DELETE /trips/{id}/photos/{photo_id}` | Delete a photo, its files and its note |

@@ -89,8 +89,8 @@ try {
   await page.click("#new-trip");
   await page.waitForSelector("dialog[open]");
   await page.type("dialog input[name=name]", "Portugal <b>summer</b>"); // markup must stay text
-  await page.$eval("dialog input[name=start_date]", (el) => (el.value = "2026-07-14"));
-  await page.$eval("dialog input[name=end_date]", (el) => (el.value = "2026-07-15"));
+  // No dates to type: a trip runs from its earliest photo to its latest.
+  check((await page.$$("dialog input[type=date]")).length === 0, "new trip asks only for a name (no date pickers)");
   await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0" }), page.click("dialog button[type=submit]")]);
   check(page.url().includes("/upload.html?trip="), "new trip opens the upload page for that trip");
   const tripId = new URL(page.url()).searchParams.get("trip");
@@ -114,6 +114,9 @@ try {
   const title = await page.$eval("h1", (h) => ({ text: h.textContent, bold: h.querySelector("b") !== null }));
   check(title.text.startsWith("Portugal <b>summer</b>") && !title.bold, "trip name with markup shown as text (no XSS)");
   check(title.text.includes("July."), "title gets the month accent: ', in July.'");
+  // Photos taken on 14 and 15 July (the GPS-less one on the 15th too).
+  const meta = await page.$eval(".trip-hero__meta", (m) => m.textContent);
+  check(meta.startsWith("14–15 Jul 2026"), `trip dates run from the earliest photo to the latest (${meta.split(" · ")[0]})`);
   const days = await page.$$eval(".day__head h2", (hs) => hs.map((h) => h.textContent));
   check(days.join(",") === "Day1,Day2", `two days in the timeline (${days.join(", ")})`);
   // The globe: a real WebGL canvas with a label, and the same pins as a list.
@@ -235,14 +238,14 @@ try {
   await page.hover(".trip-row");
   await new Promise((r) => setTimeout(r, 800));
   await shot("07-trips");
+  const row = await page.$eval(".trip-row .mono", (m) => m.textContent);
+  // The 14 July photo was deleted in step 8, so the trip now spans only the
+  // 15th: dates follow the photos, including when one is deleted.
+  check(row.startsWith("15 Jul 2026"), `My trips dates follow the photos after a deletion (${row})`);
   await page.click(".trip-row .icon-btn");
-  await page.click(".menu button:nth-child(2)"); // Edit dates
-  await page.waitForSelector("dialog[open]");
-  // The dialog always sends both dates; end before start must be refused.
-  await page.$eval("dialog input[name=end_date]", (el) => (el.value = "2026-07-01"));
-  await page.click("dialog button[type=submit]");
-  await new Promise((r) => setTimeout(r, 2500));
-  check(alerts.some((a) => a.includes("The trip ends before it starts")), "end date before start refused with a clear message");
+  const menu = await page.$$eval(".menu button", (bs) => bs.map((b) => b.textContent));
+  check(!menu.some((t) => /date/i.test(t)), `trip menu has no "Edit dates" (${menu.join(", ")})`);
+  await page.keyboard.press("Escape");
 
   // 11. Account page, then delete everything.
   await page.goto(`${SITE}/account.html`, { waitUntil: "networkidle0" });
