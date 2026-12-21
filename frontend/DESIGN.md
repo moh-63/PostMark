@@ -23,7 +23,7 @@ The site is always light: there is no dark palette (decided 20 Dec 2026), so it 
 | `--primary` | #1E4634 | Court green: primary buttons, links, active nav, selected pin, italic accent word |
 | `--primary-deep` | #12301F | Hover/pressed primary, photo shadow, band sections |
 | `--map` | #D5E0D3 | Map land tint, info backgrounds |
-| `--accent` | #A6482A | Clay: stamps, postmark dates, "new" markers. Never a button |
+| `--accent` | #A6482A | Clay: stamps, postmark dates, "new" markers, and the pins on the globe. Never a button |
 | `--secondary` | #E2C98F | Secondary button fill (straw), highlights |
 | `--success` | #2E6A43 | Upload done, saved |
 | `--warning` | #8F5E10 | No GPS in photo, partial upload |
@@ -42,6 +42,7 @@ All are AA or better.
 Rules:
 - Green is the only interactive color. If something is green, it can be clicked or it is selected.
 - Clay appears at most once per view, on a stamp, postmark or date mark. It is never used for actions, so it never competes with green.
+- Exception (decided 21 Dec 2026): the pins on the globe are clay, like postmarks on the map. They are the only clickable clay, and they never sit next to a green button.
 - Straw is only for the secondary button and the highlight band on the landing page.
 - No gradients and no glass. Photos carry the color.
 
@@ -115,10 +116,14 @@ Keep text columns at 680px max (about 65 characters).
   - A stamp in the top right corner.
 - **Stamp:** a perforated square (`--accent` outline, mono text: city code and date). Used once per postcard and on the trip header, nowhere else.
 - **Airmail stripe:** a 6px diagonal band in green and clay. It appears only at the top of the footer and on the upload sheet.
-- **Map pin:**
-  - Ink dot with a shell ring.
-  - Selected pin is larger, filled `--primary`, with a postcard preview.
-  - Clusters show a mono count.
+- **Globe:** a white sphere with grey ocean (#ECEFF3) and thin grey vector borders, soft light and a faint rim. No country names, no terrain, no earth tones. It spins slowly until you drag it or pick a trip.
+- **Globe pin:**
+  - A 14px clay dot with a 2px shell ring and a slow clay pulse ring (no pulse with reduced motion).
+  - Same size on screen at every zoom. Near the horizon it fades and shrinks; behind the globe it is hidden and cannot be clicked.
+  - Nearby cities merge into a 28px cluster with a mono count; zooming in splits them.
+  - Hover shows a pill with the city and photo count; a click on My trips opens a postcard card (city, count, thumbnail, "Open trip").
+  - Pins outside the selected trip fade back instead of changing colour.
+  - The same pins are always listed next to the globe for keyboard and screen-reader users.
 - **Dropzone:** a dashed 1.5px `--ink-soft` border, radius-md, a camera icon and one line of text. When dragging over it, the border turns `--primary` and the fill turns `--map`.
 - **Navigation:**
   - Desktop: the app bar has the wordmark on the left and label-style links.
@@ -134,7 +139,7 @@ Keep text columns at 680px max (about 65 characters).
 
 - Photos are the user's own and are shown uncropped on the detail page, matted on cards.
 - Icons: Lucide, 1.5px stroke, 20/24px, colored `--ink`. They are never emoji.
-- Map: Leaflet with OSM tiles, softened with `--map-tile-filter` on the tile layer.
+- Map: the 3D globe (see Components). There are no map tiles.
 - Texture: an optional paper grain at 4% opacity on `--paper` only. It never sits behind text in panels.
 
 ## 7. Motion and accessibility
