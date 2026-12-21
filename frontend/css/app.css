@@ -110,21 +110,44 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--primary); }
 .airmail { height: 6px; background: repeating-linear-gradient(-45deg, var(--primary) 0 12px, var(--paper) 12px 24px,
   var(--accent) 24px 36px, var(--paper) 36px 48px); }
 
-/* ---------- Map ---------- */
-.map { background: var(--map); border: var(--border); border-radius: var(--radius-md); z-index: 0; }
-.map-tiles { filter: var(--map-tile-filter); }
-.leaflet-container { font-family: var(--font-body); background: var(--map); }
-.pin-wrap { background: none; border: 0; }
-.pin { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--primary-deep);
-  border: 3px solid var(--shell); box-shadow: 2px 2px 0 var(--ink); cursor: pointer; }
-.pin--selected { background: var(--accent); }
-.pin__count { color: var(--on-primary); font: 500 var(--text-mono)/1 var(--font-mono); }
-.leaflet-popup-content-wrapper { border: var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md);
-  background: var(--shell); color: var(--ink); }
-.leaflet-popup-tip { background: var(--shell); }
-.pin-popup { display: grid; gap: var(--space-2); min-width: 180px; }
+/* ---------- Globe (three.js canvas + HTML pin layer, see src/globe) ---------- */
+.globe { position: relative; overflow: hidden; }
+.globe__canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.globe__canvas:active { cursor: grabbing; }
+.globe-loading { background: radial-gradient(circle at 50% 50%, var(--paper-deep) 0 30%, transparent 31%); }
+.globe__pins { position: absolute; inset: 0; pointer-events: none; }
+/* Pins: clay (the postmark colour), a shell ring, and a slow pulse.
+   Position, scale and opacity are set per frame by createGlobe.js. */
+.globe-pin { position: absolute; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; padding: 0;
+  display: grid; place-items: center; border-radius: 50%; background: var(--accent); border: 2px solid var(--shell);
+  box-shadow: 0 0 0 1px var(--accent); cursor: pointer; transform-origin: center; will-change: transform, opacity; }
+.globe-pin::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--accent);
+  animation: pin-pulse 2.4s var(--ease) infinite; pointer-events: none; }
+@keyframes pin-pulse { from { transform: scale(1); opacity: .55; } to { transform: scale(2.6); opacity: 0; } }
+.globe-pin--cluster { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+.globe-pin__count { color: var(--on-primary); font: 500 var(--text-mono)/1 var(--font-mono); }
+.globe-pin:hover { box-shadow: 0 0 0 1px var(--accent), 2px 2px 0 var(--ink); }
+.globe__tooltip, .globe__popup { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
+.globe__tooltip { padding: var(--space-1) var(--space-3); white-space: nowrap; background: var(--ink); color: var(--paper);
+  border-radius: var(--radius-pill); font: 500 var(--text-mono)/var(--lh-mono) var(--font-mono); letter-spacing: var(--track-mono); }
+.globe__popup { pointer-events: auto; width: 220px; padding: var(--space-3); }
+.pin-popup { display: grid; gap: var(--space-2); }
 .pin-popup__title { font: 600 var(--text-h3)/var(--lh-h3) var(--font-display); }
 .pin-popup img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); }
+.globe-fallback { display: grid; place-items: center; text-align: center; padding: var(--space-5); background: var(--paper-deep); }
+.globe-fallback__message { display: grid; gap: var(--space-2); max-width: 28rem; }
+@media (prefers-reduced-motion: reduce) { .globe-pin::after { animation: none; opacity: 0; } }
+
+/* The same pins as a list: keyboard and screen-reader access, and the
+   fallback when there is no WebGL. */
+.places .label { margin-bottom: var(--space-2); }
+.pin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.pin-list__item { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: var(--space-3); width: 100%;
+  padding: var(--space-2) var(--space-3); border: 1.5px solid transparent; border-radius: var(--radius-md); background: none;
+  text-align: left; cursor: pointer; }
+.pin-list__item:hover, .pin-list__item:focus-visible { border-color: var(--ink); background: var(--shell); }
+.pin-list__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.pin-list__city { font-weight: 700; }
 
 /* ---------- Landing (index.html) ---------- */
 .landing-nav { position: sticky; top: var(--space-4); z-index: 10; display: flex; align-items: center; justify-content: space-between;
@@ -212,7 +235,7 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--primary); }
 .trip-row .icon-btn { position: relative; z-index: 1; }
 .trips-panel__footer { margin-top: auto; }
 .trips-map { position: relative; }
-.trips-map .map { position: absolute; inset: 0; border: 0; border-radius: 0; }
+.trips-map .globe-host { position: absolute; inset: 0; }
 .map-badge { position: absolute; top: var(--space-5); left: var(--space-5); z-index: 500; display: inline-flex; gap: var(--space-2);
   align-items: center; padding: var(--space-2) var(--space-4); background: var(--shell); border: var(--border);
   border-radius: var(--radius-pill); box-shadow: var(--shadow-sm); }
@@ -233,9 +256,11 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--primary); }
 .trip-hero h1 { margin-bottom: var(--space-3); }
 .trip-hero__meta { margin-bottom: var(--space-5); }
 .trip-hero__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
-.trip-map { position: relative; height: 340px; }
-.trip-map .map { height: 100%; }
-.trip-map .stamp-round { position: absolute; top: -12px; right: -12px; z-index: 500; background: var(--paper); }
+.trip-map { display: grid; gap: var(--space-4); }
+.trip-map__globe { position: relative; height: 340px; }
+.trip-map__globe .globe-host { height: 100%; }
+.trip-map .stamp-round { position: absolute; top: -12px; right: -12px; z-index: 3; background: var(--paper); }
+.trip-map .places { max-height: 220px; overflow-y: auto; }
 .view-toggle { display: none; }
 .trip-days { border-top: var(--border); padding: var(--space-7) 0 var(--space-9); }
 .day { margin-bottom: var(--space-8); }

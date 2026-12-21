@@ -13,6 +13,9 @@ export default defineConfig({
     // Fingerprinted file names (app.3f9c1.js) let CloudFront cache assets for
     // a year: a new build has new names, so users never get stale code.
     assetsDir: "assets",
+    // three.js (the globe) is one ~580 KB chunk, loaded lazily and only on
+    // the two pages that show the globe. Warn only above that.
+    chunkSizeWarningLimit: 600,
   },
   test: {
     environment: "jsdom",

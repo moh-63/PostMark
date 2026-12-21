@@ -71,7 +71,6 @@
   --tilt: 1.5deg;          /* marketing postcards only */
 
   --focus-ring: 3px solid var(--primary);
-  --map-tile-filter: saturate(0.6) sepia(0.15);
 }
 
 @media (max-width: 599px) {
