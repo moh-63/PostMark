@@ -1,5 +1,5 @@
 // Trip: one trip as a journal (PAGES.md page 4). Header with stats and the
-// trip map, then photos day by day. Clicking a photo opens the photo panel.
+// trip globe, then photos day by day. Clicking a photo opens the photo panel.
 import { ArrowLeft, ArrowRight, CalendarDays, Map as MapIcon, MapPinOff, Upload, X } from "lucide";
 import "../base.js";
 import { api } from "../api.js";
@@ -7,7 +7,7 @@ import { requireUser } from "../auth.js";
 import { el, icon, mount, param } from "../dom.js";
 import { formatCoords, formatDateRange, formatDay, formatTime, monthName, plural } from "../format.js";
 import { confirmDialog, loading, rememberTrip, renderAppBar, showError } from "../layout.js";
-import { createMap, fitPins, L, pinIcon } from "../map.js";
+import { mountGlobeView } from "../globe/globeView.js";
 
 await requireUser();
 renderAppBar(param("view") === "map" ? "map" : "trips");
@@ -20,7 +20,7 @@ rememberTrip(tripId);
 
 let detail = null;
 let photos = []; // processed photos in journal order (the panel steps through these)
-let map = null;
+let globe = null;
 
 async function load() {
   loading(root, "Loading trip");
@@ -69,18 +69,27 @@ function render() {
         el("a", { class: "btn btn--primary", href: `upload.html?trip=${encodeURIComponent(tripId)}` }, icon(Upload, 18), "Add photos"),
       ),
     ),
-    el("div", { class: "trip-map" }, el("div", { class: "map", id: "trip-map", role: "region", "aria-label": "Trip map" }), stamp()),
+    el(
+      "div",
+      { class: "trip-map" },
+      el("div", { class: "trip-map__globe" }, el("div", { class: "globe-host", id: "trip-globe" }), stamp()),
+      el("div", { class: "places", id: "trip-places" }),
+    ),
   );
 
   mount(root, header, el("section", { class: "trip-days", "aria-label": "Photos by day" }, days()));
 
-  map = createMap(document.getElementById("trip-map"));
-  for (const pin of detail.pins) {
-    L.marker([pin.lat, pin.lon], { icon: pinIcon(pin.count), title: pin.city })
-      .on("click", () => openPhoto(photos.findIndex((p) => p.photo_id === pin.photo_ids[0])))
-      .addTo(map);
-  }
-  fitPins(map, detail.pins);
+  globe?.dispose(); // re-rendering (e.g. after deleting a photo): never keep two WebGL contexts
+  globe = mountGlobeView({
+    globeEl: document.getElementById("trip-globe"),
+    listEl: document.getElementById("trip-places"),
+    label: `Globe with the places of ${detail.trip.name}`,
+    // Same as the Leaflet marker: open the first photo taken in that city.
+    onSelect: (pin) => openPhoto(photos.findIndex((p) => pin.photo_ids.includes(p.photo_id))),
+  });
+  globe.setPins(detail.pins);
+  globe.setAutoRotate(false); // a trip is open: keep its pins in view
+  globe.fitPins(detail.pins);
   setView(param("view") === "map" ? "map" : "timeline");
 }
 
@@ -153,7 +162,7 @@ function setView(view) {
   for (const button of root.querySelectorAll(".view-toggle button")) {
     button.setAttribute("aria-pressed", String(button.dataset.view === view));
   }
-  if (view === "map" && map) setTimeout(() => { map.invalidateSize(); fitPins(map, detail.pins); });
+  if (view === "map" && globe) setTimeout(() => globe.fitPins(detail.pins)); // the globe resizes itself
 }
 
 // --- Photo panel ----------------------------------------------------------------

@@ -14,7 +14,9 @@ out() { terraform -chdir="$ROOT/infra" output -raw "$1"; }
 AWS=(aws --region eu-north-1)
 if [[ -n "${POSTMARK_PROFILE-postmark}" ]]; then AWS+=(--profile "${POSTMARK_PROFILE-postmark}"); fi
 
-POOL=$(out user_pool_id) CLIENT=$(out user_pool_client_id) API=$(out api_url) SITE=$(out site_url)
+POOL=$(out user_pool_id) CLIENT=$(out user_pool_client_id) API=$(out api_url)
+# SITE=http://localhost:5173 tests a local build against the real API (CORS allows that origin).
+SITE="${SITE:-$(out site_url)}"
 EMAIL="e2e-$(openssl rand -hex 4)@example.com"
 PASSWORD="$(openssl rand -base64 18)"
 [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::add-mask::$PASSWORD" # never shown in CI logs

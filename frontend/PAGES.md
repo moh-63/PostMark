@@ -1,6 +1,6 @@
 # PostMark web app pages
 
-Agreed 13 Dec 2026, based on the proposal's requirements (FR1–FR12), CLAUDE.md (plain HTML/JS, Leaflet, no framework) and the v1 wireframes.
+Agreed 13 Dec 2026, based on the proposal's requirements (FR1–FR12), CLAUDE.md (plain HTML/JS, no framework; the map is a three.js globe since 21 Dec 2026, it was Leaflet before) and the v1 wireframes.
 
 Every page is a plain `.html` file in `frontend/` with its own small script. All pages share `css/tokens.css`. Everything except the landing page, sign-in page and shared page requires login.
 

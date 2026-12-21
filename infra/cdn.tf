@@ -54,7 +54,8 @@ resource "aws_cloudfront_response_headers_policy" "site" {
         "script-src 'self'",
         "style-src 'self'",
         "font-src 'self'",
-        "img-src 'self' data: blob: https://tile.openstreetmap.org https://${aws_s3_bucket.photos.bucket_regional_domain_name}",
+        # data: favicon, blob: upload previews; no map tiles since the globe draws its own (country data from 'self').
+        "img-src 'self' data: blob: https://${aws_s3_bucket.photos.bucket_regional_domain_name}",
         "connect-src 'self' https://*.execute-api.${var.region}.amazonaws.com https://cognito-idp.${var.region}.amazonaws.com https://${aws_s3_bucket.photos.bucket_regional_domain_name}",
         "frame-ancestors 'none'",
         "base-uri 'self'",

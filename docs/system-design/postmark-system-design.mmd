@@ -4,11 +4,7 @@ flowchart LR
     user(["Traveller"])
 
     subgraph CLIENT["Client"]
-        web["Web app<br/>Leaflet map · day timeline<br/>trips · upload · share"]
-    end
-
-    subgraph EXT["External"]
-        osm["OpenStreetMap<br/>map tiles"]
+        web["Web app<br/>3D globe (three.js) · day timeline<br/>trips · upload · share"]
     end
 
     subgraph AWS["AWS (defined in Terraform)"]
@@ -44,7 +40,6 @@ flowchart LR
     end
 
     user --> web
-    web -- "map tiles" --> osm
     web -- "load app" --> cdn
     cdn --> site
     web -- "sign in → JWT" --> cognito

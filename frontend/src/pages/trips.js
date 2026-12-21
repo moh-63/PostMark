@@ -1,4 +1,4 @@
-// My trips: trip list beside a map of every photo (PAGES.md page 3).
+// My trips: trip list beside a globe of every photo (PAGES.md page 3).
 import { Ellipsis, Image } from "lucide";
 import "../base.js";
 import { api } from "../api.js";
@@ -6,7 +6,7 @@ import { requireUser } from "../auth.js";
 import { el, icon, mount } from "../dom.js";
 import { formatDateRange, plural } from "../format.js";
 import { confirmDialog, formDialog, loading, renderAppBar, showError } from "../layout.js";
-import { createMap, fitPins, L, pinIcon } from "../map.js";
+import { mountGlobeView } from "../globe/globeView.js";
 
 await requireUser();
 renderAppBar("trips");
@@ -14,8 +14,15 @@ renderAppBar("trips");
 const listEl = document.getElementById("trip-list");
 const statsEl = document.getElementById("trips-stats");
 const badge = document.getElementById("map-badge");
-const map = createMap(document.getElementById("map"));
-const pinLayer = L.layerGroup().addTo(map);
+const globe = mountGlobeView({
+  globeEl: document.getElementById("globe"),
+  listEl: document.getElementById("pin-list"),
+  label: "Globe with every place from your trips",
+  renderPopup: pinPopup,
+  // Same as the Leaflet marker: a card with the city and "Open trip". Without
+  // WebGL there is no globe to show a card on, so the list opens the trip.
+  onSelect: (pin, view) => (view.hasGlobe ? view.showPin(pin) : window.location.assign(tripUrl(pin))),
+});
 
 let data = { trips: [], pins: [], stats: {} };
 let selected = null;
@@ -49,6 +56,12 @@ function render() {
   }
   drawPins();
 }
+
+// Leaving the trip list clears the selection, so the globe can spin again.
+listEl.addEventListener("mouseleave", () => select(null));
+listEl.addEventListener("focusout", (event) => {
+  if (!listEl.contains(event.relatedTarget)) select(null);
+});
 
 function tripRow(trip) {
   const cover = trip.cover_url
@@ -115,7 +128,7 @@ function openMenu(row, trip) {
   });
 }
 
-/** Highlight one trip: its pins turn clay and the map zooms to them. */
+/** Highlight one trip: other pins fade back and the globe flies to its pins. */
 function select(tripId) {
   if (selected === tripId) return;
   selected = tripId;
@@ -126,31 +139,30 @@ function select(tripId) {
 }
 
 function drawPins() {
-  pinLayer.clearLayers();
-  for (const pin of data.pins) {
-    const inSelected = selected !== null && pin.trip_ids.includes(selected);
-    const marker = L.marker([pin.lat, pin.lon], { icon: pinIcon(pin.count, inSelected), title: pin.city, keyboard: true });
-    marker.bindPopup(() => pinPopup(pin));
-    pinLayer.addLayer(marker);
-  }
   const trip = data.trips.find((t) => t.trip_id === selected);
-  const pins = trip ? data.pins.filter((p) => p.trip_ids.includes(selected)) : data.pins;
+  globe.setPins(data.pins, { highlight: trip ? (pin) => pin.trip_ids.includes(trip.trip_id) : null });
   if (trip) {
     badge.textContent = `${trip.name} · ${plural(trip.stats.photos, "photo")} · ${plural(trip.stats.cities, "place")}`;
+    // A selected trip: stop spinning and bring its pins into view.
+    globe.setAutoRotate(false);
+    const tripPins = data.pins.filter((p) => p.trip_ids.includes(trip.trip_id));
+    if (tripPins.length) globe.fitPins(tripPins);
+  } else {
+    globe.setAutoRotate(true); // resumes after a few seconds of idle
   }
   badge.hidden = !trip;
-  fitPins(map, pins);
 }
 
+const tripUrl = (pin) => `trip.html?id=${encodeURIComponent(pin.trip_ids[0])}`;
+
 function pinPopup(pin) {
-  const tripId = pin.trip_ids[0];
   return el(
     "div",
     { class: "pin-popup" },
     el("p", { class: "pin-popup__title" }, pin.city),
     el("p", { class: "mono" }, [pin.country, plural(pin.count, "photo")].filter(Boolean).join(" · ")),
     pin.thumb_url ? el("img", { src: pin.thumb_url, alt: `Photo taken in ${pin.city}` }) : null,
-    el("a", { class: "btn btn--secondary btn--sm", href: `trip.html?id=${encodeURIComponent(tripId)}` }, "Open trip"),
+    el("a", { class: "btn btn--secondary btn--sm", href: tripUrl(pin) }, "Open trip"),
   );
 }
 

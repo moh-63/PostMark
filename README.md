@@ -52,7 +52,7 @@ Throughput: 100 photos (half HEIC) arriving at once are processed in **29 s with
 
 ## Tech stack
 
-Serverless on AWS: FastAPI on Lambda, S3 → SQS → worker Lambda, DynamoDB, Cognito, CloudFront (static site), Terraform and GitHub Actions. See [STACK.md](STACK.md) for each choice and why it was made.
+Serverless on AWS: FastAPI on Lambda, S3 → SQS → worker Lambda, DynamoDB, Cognito, CloudFront (static site), Terraform and GitHub Actions. The web app is Vite + plain JavaScript, with a three.js globe that shows a pin per city. See [STACK.md](STACK.md) for each choice and why it was made.
 
 ## Repo layout
 
@@ -62,7 +62,7 @@ Serverless on AWS: FastAPI on Lambda, S3 → SQS → worker Lambda, DynamoDB, Co
 | `worker/`   | Async photo processor (Lambda triggered by SQS)         |
 | `infra/`    | Terraform for all AWS resources ([infra/README.md](infra/README.md)) |
 | `scripts/`  | `build.sh`: Lambda packages with Linux arm64 wheels     |
-| `frontend/` | Vite + plain JavaScript pages, Leaflet map              |
+| `frontend/` | Vite + plain JavaScript pages, 3D globe (three.js) with trip pins |
 | `tests/`    | pytest tests                                            |
 
 ## Local setup
