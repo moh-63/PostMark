@@ -112,6 +112,7 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--primary); }
 
 /* ---------- Globe (three.js canvas + HTML pin layer, see src/globe) ---------- */
 .globe { position: relative; overflow: hidden; }
+.globe-host { scroll-margin-top: var(--appbar-h); } /* scrolling to the globe stops below the sticky app bar */
 .globe__canvas { display: block; width: 100%; height: 100%; cursor: grab; }
 .globe__canvas:active { cursor: grabbing; }
 .globe-loading { background: radial-gradient(circle at 50% 50%, var(--paper-deep) 0 30%, transparent 31%); }

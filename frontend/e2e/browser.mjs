@@ -32,6 +32,23 @@ const browser = await puppeteer.launch({
   ],
 });
 const page = await browser.newPage();
+// Count WebGL draw calls on every page, to check when the globe is really
+// drawn. (Screenshots of a WebGL canvas are not pixel-stable in headless
+// Chrome, and counting animation frames misses a frame that runs but draws
+// nothing, which is exactly how the zoom bug hid.)
+await page.evaluateOnNewDocument(() => {
+  window.__draws = 0;
+  for (const Ctx of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) {
+    if (!Ctx) continue;
+    for (const name of ["drawArrays", "drawElements"]) {
+      const original = Ctx.prototype[name];
+      Ctx.prototype[name] = function (...args) {
+        window.__draws++;
+        return original.apply(this, args);
+      };
+    }
+  }
+});
 page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
 page.on("console", (m) => {
   if (m.type() === "error") problems.push(`console: ${m.text()}`);
@@ -111,6 +128,20 @@ try {
     { timeout: 15000 },
   );
   check(true, "a pin is visible on the globe after flying to the trip");
+  // Trackpad/wheel zoom on a still globe (the render loop is idle): it must
+  // apply without a drag. It used to wait for the next drag.
+  await new Promise((r) => setTimeout(r, 2500)); // fly-to done
+  const drawsDuring = async (ms, action = async () => {}) => {
+    const start = await page.evaluate(() => window.__draws);
+    await action();
+    await new Promise((r) => setTimeout(r, ms));
+    return (await page.evaluate(() => window.__draws)) - start;
+  };
+  check((await drawsDuring(800)) === 0, "a still globe draws nothing (rendering stops when idle)");
+  const globeBox = await (await page.$("#trip-globe")).boundingBox();
+  await page.mouse.move(globeBox.x + globeBox.width / 2, globeBox.y + globeBox.height / 2);
+  const zoomDraws = await drawsDuring(800, () => page.mouse.wheel({ deltaY: 400 }));
+  check(zoomDraws > 0, `wheel/trackpad zoom is drawn at once on a still globe, without dragging (${zoomDraws} draw calls)`);
   await page.click("#trip-places .pin-list__item");
   await page.waitForSelector("#photo-panel:not([hidden])");
   check(true, "a city in the pin list opens its photo (same as clicking the pin)");
@@ -153,6 +184,24 @@ try {
   check(await page.$eval(".trip-days", (e) => getComputedStyle(e).display === "none"), "mobile Map view hides the timeline");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   check(overflow === 0, "no horizontal overflow on mobile");
+
+  // Phone, My trips: the place list is below the globe. Choosing a place
+  // scrolls back up so the fly-to and the card can be seen.
+  await page.goto(`${SITE}/trips.html`, { waitUntil: "networkidle0" });
+  await page.waitForSelector("#globe .globe__canvas", { timeout: 30000 });
+  await page.waitForSelector("#pin-list .pin-list__item");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await new Promise((r) => setTimeout(r, 300));
+  await page.click("#pin-list .pin-list__item");
+  await page.waitForSelector("#globe .globe__popup:not([hidden]) .pin-popup", { timeout: 15000 });
+  const inView = await page.evaluate(() => {
+    const box = document.getElementById("globe").getBoundingClientRect();
+    const bar = document.getElementById("app-bar").offsetHeight;
+    return box.top >= bar - 1 && box.top < innerHeight / 2;
+  });
+  check(inView, "phone: choosing a place scrolls up to the globe (below the app bar) and opens the card");
+  await shot("06b-trips-mobile-place");
+  await page.keyboard.press("Escape");
   await page.setViewport({ width: 1440, height: 900 });
 
   // 10. My trips with pins; bug 002 live: end date before start date.
