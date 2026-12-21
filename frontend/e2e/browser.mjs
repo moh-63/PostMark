@@ -23,7 +23,13 @@ const check = (ok, label) => {
 const browser = await puppeteer.launch({
   executablePath: CHROME,
   headless: true,
-  args: process.env.CI ? ["--no-sandbox"] : [], // GitHub runners have no user namespaces for the sandbox
+  args: [
+    // GitHub runners have no GPU, and Chrome no longer falls back to software
+    // WebGL by itself: allow SwiftShader so the globe really renders in CI.
+    "--enable-unsafe-swiftshader",
+    "--use-angle=swiftshader",
+    ...(process.env.CI ? ["--no-sandbox"] : []), // runners have no user namespaces for the sandbox
+  ],
 });
 const page = await browser.newPage();
 page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
@@ -93,7 +99,22 @@ try {
   check(title.text.includes("July."), "title gets the month accent: ', in July.'");
   const days = await page.$$eval(".day__head h2", (hs) => hs.map((h) => h.textContent));
   check(days.join(",") === "Day1,Day2", `two days in the timeline (${days.join(", ")})`);
-  check((await page.$$(".leaflet-marker-icon")).length === 2, "two city pins on the trip map");
+  // The globe: a real WebGL canvas with a label, and the same pins as a list.
+  await page.waitForSelector("#trip-globe .globe__canvas, #trip-globe.globe-fallback", { timeout: 30000 });
+  check((await page.$("#trip-globe .globe__canvas")) !== null, "globe renders with WebGL (no fallback)");
+  const label = await page.$eval("#trip-globe .globe__canvas", (c) => c.getAttribute("aria-label"));
+  check(Boolean(label), "globe canvas has an aria-label");
+  const places = await page.$$eval("#trip-places .pin-list__city", (els) => els.map((e) => e.textContent).sort());
+  check(places.join(",") === "Lisbon,Porto", `pin list shows the two cities (${places.join(", ")})`);
+  await page.waitForFunction(
+    () => [...document.querySelectorAll("#trip-globe .globe-pin")].some((p) => p.style.visibility === "visible"),
+    { timeout: 15000 },
+  );
+  check(true, "a pin is visible on the globe after flying to the trip");
+  await page.click("#trip-places .pin-list__item");
+  await page.waitForSelector("#photo-panel:not([hidden])");
+  check(true, "a city in the pin list opens its photo (same as clicking the pin)");
+  await page.keyboard.press("Escape");
   check((await page.$(".stamp-round")) !== null, "postmark stamp shown");
   check((await page.$$(".chip--warning")).length === 1, "'No location' chip on the GPS-less photo");
   await shot("03-trip", { fullPage: true });
@@ -136,7 +157,18 @@ try {
 
   // 10. My trips with pins; bug 002 live: end date before start date.
   await page.goto(`${SITE}/trips.html`, { waitUntil: "networkidle0" });
-  await page.waitForSelector(".leaflet-marker-icon");
+  await page.waitForSelector("#globe .globe__canvas", { timeout: 30000 });
+  await page.waitForSelector("#pin-list .pin-list__item");
+  // A city in the list brings its pin round and opens the same card the pin shows.
+  await page.click("#pin-list .pin-list__item");
+  await page.waitForSelector("#globe .globe__popup:not([hidden]) .pin-popup", { timeout: 15000 });
+  const card = await page.$eval("#globe .globe__popup", (p) => ({
+    title: p.querySelector(".pin-popup__title")?.textContent,
+    link: p.querySelector("a")?.getAttribute("href"),
+  }));
+  check(Boolean(card.title) && card.link?.startsWith("trip.html?id="), `pin card shows the city and "Open trip" (${card.title})`);
+  await shot("07b-trips-pin-card");
+  await page.keyboard.press("Escape");
   await page.hover(".trip-row");
   await new Promise((r) => setTimeout(r, 800));
   await shot("07-trips");
