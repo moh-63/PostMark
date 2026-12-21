@@ -39,8 +39,8 @@ def api(aws):
     api_aws.reset()
 
 
-def make_trip(client, name="Lisbon weekend", **dates) -> str:
-    response = client.post("/trips", json={"name": name, **dates})
+def make_trip(client, name="Lisbon weekend") -> str:
+    response = client.post("/trips", json={"name": name})
     assert response.status_code == 201, response.text
     return response.json()["trip_id"]
 
@@ -87,7 +87,7 @@ def test_routes_need_a_signed_in_user(api):
 
 def test_create_and_list_trips(api):
     clients, _, _ = api
-    make_trip(clients[ALICE], start_date="2026-07-10", end_date="2026-07-15")
+    make_trip(clients[ALICE])
 
     body = clients[ALICE].get("/trips").json()
 
@@ -95,73 +95,94 @@ def test_create_and_list_trips(api):
     assert body["trips"][0]["stats"]["photos"] == 0
 
 
-@pytest.mark.parametrize(
-    "body",
-    [
-        {"name": "   "},
-        {"name": "x" * 81},
-        {"name": "Trip", "start_date": "2026-07-15", "end_date": "2026-07-10"},
-        {"name": "Trip", "start_date": "not a date"},
-    ],
-)
+@pytest.mark.parametrize("body", [{"name": "   "}, {"name": "x" * 81}, {}])
 def test_invalid_trips_are_rejected(api, body):
     clients, _, _ = api
 
     assert clients[ALICE].post("/trips", json=body).status_code == 422
 
 
-def test_rename_and_clear_dates(api):
+def test_a_trip_without_photos_has_no_dates(api):
     clients, _, _ = api
-    trip_id = make_trip(clients[ALICE], start_date="2026-07-10")
+    trip_id = make_trip(clients[ALICE])
 
-    response = clients[ALICE].patch(
-        f"/trips/{trip_id}", json={"name": "Porto too", "start_date": None}
+    trip = clients[ALICE].get(f"/trips/{trip_id}").json()["trip"]
+
+    assert trip["start_date"] is None and trip["end_date"] is None
+
+
+def test_trip_dates_run_from_the_earliest_photo_to_the_latest(api):
+    clients, s3, table = api
+    trip_id = make_trip(clients[ALICE])
+    upload_and_process(clients[ALICE], s3, table, trip_id, make_jpeg(taken="2026:07:15 10:00:00"))
+    upload_and_process(clients[ALICE], s3, table, trip_id, make_jpeg(taken="2026:07:12 09:00:00"))
+    upload_and_process(
+        clients[ALICE], s3, table, trip_id, make_jpeg(gps=None, taken=None)
+    )  # no date
+
+    trip = clients[ALICE].get(f"/trips/{trip_id}").json()["trip"]
+
+    assert (trip["start_date"], trip["end_date"]) == ("2026-07-12", "2026-07-15")
+    listed = clients[ALICE].get("/trips").json()["trips"][0]
+    assert (listed["start_date"], listed["end_date"]) == ("2026-07-12", "2026-07-15")
+
+
+def test_typed_dates_are_ignored(api):
+    # Older versions let users type dates; a trip's dates now come only from
+    # its photos. Old clients sending dates are not rejected, just ignored.
+    clients, s3, table = api
+    response = clients[ALICE].post(
+        "/trips", json={"name": "Old app", "start_date": "2020-01-01", "end_date": "2020-12-31"}
     )
+    assert response.status_code == 201
+    trip_id = response.json()["trip_id"]
+    assert response.json()["start_date"] is None
+    # ...and dates stored on items by the old version do not show either.
+    key = {"pk": f"USER#{ALICE}", "sk": f"TRIP#{trip_id}"}
+    table.update_item(
+        Key=key,
+        UpdateExpression="SET start_date = :s",
+        ExpressionAttributeValues={":s": "2020-01-01"},
+    )
+    upload_and_process(clients[ALICE], s3, table, trip_id, make_jpeg(taken="2026:07:14 18:30:00"))
+
+    trip = clients[ALICE].get(f"/trips/{trip_id}").json()["trip"]
+
+    assert (trip["start_date"], trip["end_date"]) == ("2026-07-14", "2026-07-14")
+
+
+def test_rename_trip(api):
+    clients, _, _ = api
+    trip_id = make_trip(clients[ALICE])
+
+    response = clients[ALICE].patch(f"/trips/{trip_id}", json={"name": "Porto too"})
 
     assert response.status_code == 200
     assert response.json()["name"] == "Porto too"
-    assert response.json()["start_date"] is None
+    assert clients[ALICE].patch(f"/trips/{trip_id}", json={"name": ""}).status_code == 422
 
 
-# Bug 002: PATCH only checked the dates inside the request, so changing one
-# date could put it on the wrong side of the date already saved.
-@pytest.mark.parametrize(
-    ("saved", "patch"),
-    [
-        ({"start_date": "2026-07-10"}, {"end_date": "2026-07-01"}),
-        ({"end_date": "2026-07-15"}, {"start_date": "2026-07-20"}),
-        ({"start_date": "2026-07-10", "end_date": "2026-07-15"}, {"end_date": "2026-07-09"}),
-    ],
-)
-def test_patch_cannot_put_a_date_on_the_wrong_side_of_the_saved_one(api, saved, patch):
-    clients, _, _ = api
-    trip_id = make_trip(clients[ALICE], **saved)
-
-    response = clients[ALICE].patch(f"/trips/{trip_id}", json=patch)
-
-    assert response.status_code == 422
-    trip = clients[ALICE].get(f"/trips/{trip_id}").json()["trip"]
-    assert {k: trip[k] for k in saved} == saved  # nothing was changed
-
-
-def test_patch_accepts_dates_that_fit_the_saved_one(api):
-    clients, _, _ = api
-    trip_id = make_trip(clients[ALICE], start_date="2026-07-10")
-
-    response = clients[ALICE].patch(f"/trips/{trip_id}", json={"end_date": "2026-07-10"})
-
-    assert response.status_code == 200  # same day is a valid one-day trip
-    assert response.json()["end_date"] == "2026-07-10"
-
-
-def test_patch_of_a_missing_trip_is_still_404(api):
+def test_renaming_a_missing_trip_is_404(api):
     clients, _, _ = api
 
     response = clients[ALICE].patch(
-        "/trips/33333333-cccc-4ccc-8ccc-333333333333", json={"end_date": "2026-07-01"}
+        "/trips/33333333-cccc-4ccc-8ccc-333333333333", json={"name": "x"}
     )
 
     assert response.status_code == 404
+
+
+def test_trips_are_listed_newest_first_by_their_photos(api):
+    clients, s3, table = api
+    # Created first, so only its photos' dates can put it at the top.
+    newer = make_trip(clients[ALICE], name="Newer")
+    older = make_trip(clients[ALICE], name="Older")
+    upload_and_process(clients[ALICE], s3, table, older, make_jpeg(taken="2025:05:01 10:00:00"))
+    upload_and_process(clients[ALICE], s3, table, newer, make_jpeg(taken="2026:07:14 10:00:00"))
+
+    names = [t["name"] for t in clients[ALICE].get("/trips").json()["trips"]]
+
+    assert names == ["Newer", "Older"]
 
 
 def test_ids_that_are_not_uuids_are_rejected_before_any_lookup(api):

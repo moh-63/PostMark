@@ -55,6 +55,8 @@ def list_trips(user_id: UserId):
     for photo in photos:
         by_trip.setdefault(photo.trip_id, []).append(photo)
     trip_views = [views.trip_view(t, by_trip.get(t["trip_id"], [])) for t in trips]
+    # Newest first, by the trip's photos; a trip without dated photos yet
+    # sorts by when it was created.
     trip_views.sort(key=lambda t: t.start_date or t.created_at[:10], reverse=True)
     return TripList(trips=trip_views, pins=views.pins(photos), stats=views.stats(photos))
 
@@ -62,7 +64,7 @@ def list_trips(user_id: UserId):
 @router.post("/trips", response_model=TripOut, status_code=status.HTTP_201_CREATED)
 def create_trip(body: TripCreate, user_id: UserId):
     trip_id = str(uuid.uuid4())
-    item = db.create_trip(aws.table(), user_id, trip_id, body.name, body.start_date, body.end_date)
+    item = db.create_trip(aws.table(), user_id, trip_id, body.name)
     return views.trip_view(item, [])
 
 
@@ -80,13 +82,7 @@ def get_trip(trip_id: TripId, user_id: UserId):
 
 @router.patch("/trips/{trip_id}", response_model=TripOut)
 def update_trip(trip_id: TripId, body: TripUpdate, user_id: UserId):
-    changes = body.model_dump(exclude_unset=True)
-    if "name" in changes and changes["name"] is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "name cannot be removed")
-    try:
-        item = db.update_trip(aws.table(), user_id, str(trip_id), changes)
-    except db.DateOrderError as error:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from None
+    item = db.rename_trip(aws.table(), user_id, str(trip_id), body.name)
     if not item:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "trip not found")
     photos = _photos(db.query_all(aws.table(), user_id, f"PHOTO#{trip_id}#"))
