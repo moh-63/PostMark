@@ -30,7 +30,9 @@ from botocore.exceptions import ClientError
 # be reprocessed: the condition lets a newer version overwrite older results.
 # 2: MPO photos accepted (bug 005), so photos rejected by version 1 may now
 #    be processed: the version check lets a re-run overwrite their result.
-PROCESSOR_VERSION = 2
+# 3: city grouping scales with city size (Barcelona showed up as districts), so
+#    existing photos are regrouped when reprocessed.
+PROCESSOR_VERSION = 3
 
 # Every attribute the worker may write. Anything else on the item (note,
 # note_updated_at, created_at...) belongs to the API and is never touched.
