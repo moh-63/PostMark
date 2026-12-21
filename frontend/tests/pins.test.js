@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   angleBetween,
+  angleForScreenOffset,
   clusterPins,
   clusterThreshold,
   distanceToFit,
@@ -182,5 +183,28 @@ describe("angleBetween", () => {
   it("is 0 for the same point and pi for opposite points", () => {
     expect(angleBetween([0, 0, 1], [0, 0, 1])).toBeCloseTo(0);
     expect(angleBetween([0, 0, 1], [0, 0, -1])).toBeCloseTo(Math.PI);
+  });
+});
+
+describe("placing a pin lower on screen (room for its card)", () => {
+  const view = { distance: 2.6, fovDeg: 35, viewportHeight: 420 };
+  const screenOffset = (angle) => {
+    // Forward model: pixels below the centre for a surface point `angle` radians from the view centre.
+    const f = view.viewportHeight / 2 / Math.tan((view.fovDeg * Math.PI) / 360);
+    return (f * Math.sin(angle)) / (view.distance - Math.cos(angle));
+  };
+
+  it("needs no turn for no offset", () => {
+    expect(angleForScreenOffset(0, view)).toBe(0);
+  });
+
+  it("finds the angle that moves the pin the requested number of pixels", () => {
+    for (const px of [20, 80, 150]) {
+      expect(screenOffset(angleForScreenOffset(px, view))).toBeCloseTo(px, 1);
+    }
+  });
+
+  it("needs a bigger turn when the camera is further away (each degree covers fewer pixels)", () => {
+    expect(angleForScreenOffset(100, { ...view, distance: 5 })).toBeGreaterThan(angleForScreenOffset(100, view));
   });
 });

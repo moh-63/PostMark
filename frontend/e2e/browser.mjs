@@ -200,6 +200,20 @@ try {
     return box.top >= bar - 1 && box.top < innerHeight / 2;
   });
   check(inView, "phone: choosing a place scrolls up to the globe (below the app bar) and opens the card");
+  const fits = await page.evaluate(() => {
+    const g = document.getElementById("globe").getBoundingClientRect();
+    const c = document.querySelector("#globe .globe__popup").getBoundingClientRect();
+    const m = 6; // a real margin, not just touching the edge
+    // Nothing on the globe may cover the card either (e.g. the trip badge).
+    const covering = [...document.querySelectorAll(".trips-map .map-badge")].filter((b) => {
+      if (getComputedStyle(b).display === "none" || b.hidden) return false;
+      const r = b.getBoundingClientRect();
+      return r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top;
+    });
+    const ok = c.top >= g.top + m && c.bottom <= g.bottom - m && c.left >= g.left + m && c.right <= g.right - m && covering.length === 0;
+    return { ok, card: [c.top, c.bottom].map(Math.round), globe: [g.top, g.bottom].map(Math.round) };
+  });
+  check(fits.ok, `phone: the whole card (photo and button) fits inside the globe (card ${fits.card}, globe ${fits.globe})`);
   await shot("06b-trips-mobile-place");
   await page.keyboard.press("Escape");
   await page.setViewport({ width: 1440, height: 900 });
