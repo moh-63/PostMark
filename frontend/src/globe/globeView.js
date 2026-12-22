@@ -5,7 +5,7 @@
 // the other pages never download them.
 import { el, mount } from "../dom.js";
 import { plural } from "../format.js";
-import { mergeByCity } from "./pins.js";
+import { mergeByCity, placesLine } from "./pins.js";
 
 /**
  * @param {{
@@ -93,7 +93,12 @@ export function mountGlobeView({ globeEl, listEl, label, renderPopup, onSelect }
               "button",
               { type: "button", class: "pin-list__item", onclick: () => onSelect(pin, view) },
               el("span", { class: "pin-list__dot", "aria-hidden": "true" }),
-              el("span", { class: "pin-list__city" }, pin.city),
+              el(
+                "span",
+                { class: "pin-list__name" },
+                el("span", { class: "pin-list__city" }, pin.city),
+                placesLine(pin) ? el("span", { class: "pin-list__places" }, placesLine(pin)) : null,
+              ),
               el("span", { class: "mono" }, [pin.country_code, plural(pin.count, "photo")].filter(Boolean).join(" · ")),
             ),
           ),

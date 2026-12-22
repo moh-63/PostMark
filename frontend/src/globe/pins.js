@@ -89,8 +89,16 @@ export function mergeByCity(pins) {
       count: group.reduce((n, p) => n + p.count, 0),
       photo_ids: union(group.map((p) => p.photo_ids ?? [])),
       trip_ids: union(group.map((p) => p.trip_ids ?? [])),
+      places: union(group.map((p) => p.places ?? [])),
     };
   });
+}
+
+/** A city's neighbourhoods on one short line: "Eixample, Gràcia +2 more" ("" if none). */
+export function placesLine(pin, max = 2) {
+  const places = pin.places ?? []; // missing on an older API
+  const more = places.length - max;
+  return places.slice(0, max).join(", ") + (more > 0 ? ` +${more} more` : "");
 }
 
 /**

@@ -148,7 +148,10 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--primary); }
   text-align: left; cursor: pointer; }
 .pin-list__item:hover, .pin-list__item:focus-visible { border-color: var(--ink); background: var(--shell); }
 .pin-list__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.pin-list__name { display: grid; min-width: 0; }
 .pin-list__city { font-weight: 700; }
+/* The neighbourhoods inside a city: smaller, under its name. */
+.pin-list__places, .pin-popup__places { color: var(--ink-soft); font-size: var(--text-small); line-height: var(--lh-small); overflow-wrap: anywhere; }
 
 /* ---------- Landing (index.html) ---------- */
 .landing-nav { position: sticky; top: var(--space-4); z-index: 10; display: flex; align-items: center; justify-content: space-between;

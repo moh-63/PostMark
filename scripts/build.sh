@@ -40,7 +40,7 @@ build() {
   # 2. Our own code, kept as a package so imports look the same as in tests
   #    (`from worker.exif import ...`).
   rsync -a --prune-empty-dirs --exclude='__pycache__/' --include='*/' \
-    --include='*.py' --exclude='*' "$ROOT/$fn/" "$out/$fn/"
+    --include='*.py' --include='*.json.gz' --exclude='*' "$ROOT/$fn/" "$out/$fn/"
 
   # 3. Remove files Lambda never needs, to stay under the 250 MB unzipped limit.
   find "$out" -type d \( -name '__pycache__' -o -name 'tests' \) -prune -exec rm -rf {} +

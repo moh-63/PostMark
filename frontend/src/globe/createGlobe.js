@@ -38,6 +38,7 @@ import {
   horizonMargin,
   latLonToXYZ,
   mergeByCity,
+  placesLine,
   roundCoord,
 } from "./pins.js";
 
@@ -241,7 +242,8 @@ export async function createGlobe(container, options = {}) {
 
   const describe = (c) => {
     const place = c.isCluster ? `${c.cities[0]} + ${c.cities.length - 1} more` : c.city;
-    return `${place} · ${c.count} ${c.count === 1 ? "photo" : "photos"}`;
+    const within = c.isCluster ? "" : placesLine(c.pins[0]);
+    return [place, within, `${c.count} ${c.count === 1 ? "photo" : "photos"}`].filter(Boolean).join(" · ");
   };
 
   function showTooltip(node) {

@@ -7,6 +7,7 @@ import { el, icon, mount } from "../dom.js";
 import { formatDateRange, plural } from "../format.js";
 import { confirmDialog, formDialog, loading, renderAppBar, showError } from "../layout.js";
 import { mountGlobeView } from "../globe/globeView.js";
+import { placesLine } from "../globe/pins.js";
 
 await requireUser();
 renderAppBar("trips");
@@ -170,6 +171,7 @@ function pinPopup(pin) {
     "div",
     { class: "pin-popup" },
     el("p", { class: "pin-popup__title" }, pin.city),
+    placesLine(pin) ? el("p", { class: "pin-popup__places" }, placesLine(pin)) : null,
     el("p", { class: "mono" }, [pin.country, plural(pin.count, "photo")].filter(Boolean).join(" · ")),
     pin.thumb_url ? el("img", { src: pin.thumb_url, alt: `Photo taken in ${pin.city}` }) : null,
     el("a", { class: "btn btn--secondary btn--sm", href: tripUrl(pin) }, "Open trip"),
