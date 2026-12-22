@@ -38,6 +38,9 @@ terraform init -backend-config=backend.hcl -migrate-state
 
 ## Every deploy
 
+Merging to `main` deploys automatically (`.github/workflows/deploy.yml`). By hand,
+only in an emergency:
+
 ```bash
 scripts/build.sh                  # from the repo root: code + Linux arm64 wheels into build/
 cd infra

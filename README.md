@@ -5,14 +5,14 @@ documenting special moments. Upload photos taken in separate countries, and
 PostMark does everything: pinpoints where each photo was taken on a map,
 recaps trips and counts stats. Your trips, Postmarked.
 
-> Work in progress. Architecture diagram, demo, cost and security notes coming soon.
+> Work in progress. Still to come: demo and cost notes.
 
 ## How a photo is processed
 
 1. The browser uploads straight to S3 (`uploads/{user}/{trip}/{photo}.jpg`) with a short-lived presigned POST.
 2. S3 sends an "object created" event to an SQS queue.
 3. The worker Lambda checks the file is a real image, reads EXIF time and GPS, finds the city offline, writes two thumbnails without EXIF (so no GPS leaks), and updates the photo's DynamoDB item.
-4. Temporary failures are retried by SQS; after 3 tries the message moves to a dead-letter queue. A bad file is marked `rejected` and deleted.
+4. Temporary failures are retried by SQS; after 3 tries the message moves to a dead-letter queue. A bad file is marked `rejected` and quarantined, then deleted after 7 days.
 
 Delivery is at-least-once, so the worker is idempotent: a conditional write keyed on the file's ETag makes a duplicate message a no-op, and the worker only updates its own attributes so it can never overwrite the user's journal note.
 
@@ -100,7 +100,7 @@ ruff and pytest, Vitest and the frontend build, `npm audit`, Terraform `fmt` and
 
 **Every push to `main`** runs `.github/workflows/deploy.yml`: the same checks,
 then build, `terraform apply`, website deploy, the API smoke test and the
-26-check browser test against the live site (screenshots are kept for 14 days).
+38-check browser test against the live site (screenshots are kept for 14 days).
 One deploy runs at a time, and a newer push never interrupts a running apply.
 
 **No AWS keys in GitHub.** GitHub Actions gets temporary credentials through
@@ -142,5 +142,29 @@ and Terraform, each checked by CI.
 
 ## Security considerations
 
-_To be written (see project rules: no secrets in git, private-by-default photos,
-GPS treated as sensitive)._
+Travel photos show where someone was and when, so everything is private to its
+owner, and every upload is treated as untrusted.
+
+| Risk | What PostMark does |
+|---|---|
+| Someone reads another user's trips | API Gateway verifies the Cognito token before any code runs. Every database key starts with the user id from that token, never from the request, so another user's trip returns 404. |
+| Photos leak from storage | The S3 buckets block all public access. Thumbnails are served through signed links that expire after 1 hour, and originals are never served. |
+| A photo reveals an exact location | Thumbnails are written without EXIF, so they carry no GPS. The globe rounds pins to about 1 km. Logs never contain coordinates or places. |
+| A malicious or oversized file | Each upload link lasts 5 minutes and fixes the file's key, type and maximum size (20 MB); S3 enforces all three. The worker then checks the real format from the bytes and refuses images above 100 MP. Rejected files are quarantined and deleted after 7 days. |
+| Someone runs up the AWS bill | 500 uploads per user per day, API throttling (10 requests/s), at most 5 workers, and a budget alert. |
+| Script injection (XSS) | A Content Security Policy allows only the site's own scripts, and the code never uses `innerHTML`. HSTS makes browsers use HTTPS. |
+| Leaked credentials | GitHub Actions uses short-lived OIDC credentials, so no AWS keys are stored. gitleaks scans every commit and the full history in CI. |
+| A compromised Lambda | Each Lambda has its own IAM role, limited to the actions and S3 prefixes it needs. |
+| Vulnerable libraries | Dependabot opens weekly updates, and CI fails on known high-severity issues in the website's packages. |
+
+Users can delete a photo, a trip or their whole account, including the stored files.
+
+**Known limits**
+
+- Anyone holding a signed thumbnail link can open it until it expires.
+- Sign-in tokens are kept in the browser's `localStorage`, so XSS prevention
+  matters. Cookies that scripts cannot read would be safer, but need a
+  server-side session.
+- The API returns exact coordinates to the photo's owner; the 1 km rounding
+  is only for display.
+- There is no multi-factor sign-in yet.
