@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { MAX_BYTES, UploadQueue, checkFile, contentTypeOf } from "../src/uploader.js";
+import { MAX_BYTES, UploadError, UploadQueue, checkFile, contentTypeOf } from "../src/uploader.js";
 
 const file = (name, size = 1000, type = "") => ({ name, size, type });
 
@@ -17,11 +17,12 @@ describe("checking files before upload", () => {
   });
 });
 
-function makeQueue({ photoFor = () => ({ status: "processed", city: "Lisbon" }), notFoundTimes = 1, upload } = {}) {
+function makeQueue({ photoFor = () => ({ status: "processed", city: "Lisbon" }), notFoundTimes = 1, upload, now } = {}) {
   let calls = 0;
+  let links = 0;
   const deps = {
     createUploads: vi.fn(async (_trip, files) => ({
-      uploads: files.map((_, n) => ({ photo_id: `p${calls * 100 + n}`, url: "https://s3", fields: {} })),
+      uploads: files.map(() => ({ photo_id: `p${links++}`, url: "https://s3", fields: {} })),
     })),
     getPhoto: vi.fn(async (_trip, photoId) => {
       calls += 1;
@@ -30,7 +31,7 @@ function makeQueue({ photoFor = () => ({ status: "processed", city: "Lisbon" }),
     }),
     upload: upload ?? vi.fn(async (_u, _f, _t, onProgress) => onProgress(1)),
     sleep: async () => {},
-    now: (() => {
+    now: now ?? (() => {
       let t = 0;
       return () => (t += 1000);
     })(),
@@ -72,13 +73,83 @@ describe("UploadQueue", () => {
     expect(queue.items[0].status).toBe("invalid");
   });
 
-  it("asks for presigned uploads in batches of 50", async () => {
-    const { queue, deps } = makeQueue({ notFoundTimes: 0 });
-    queue.add(Array.from({ length: 120 }, (_, n) => file(`p${n}.jpg`)));
+  it("asks for each link just before its upload, so a long queue never meets an expired one (bug 011)", async () => {
+    // Every upload takes 1 minute; S3 refuses links older than 5 minutes.
+    let clock = 0;
+    const signed = new Map();
+    const upload = vi.fn(async (link) => {
+      if (clock - signed.get(link.photo_id) > 5 * 60_000) throw new UploadError(403);
+      clock += 60_000;
+    });
+    const { queue, deps } = makeQueue({ upload, notFoundTimes: 0, now: () => clock });
+    const createUploads = deps.createUploads.getMockImplementation();
+    deps.createUploads.mockImplementation(async (...args) => {
+      const result = await createUploads(...args);
+      for (const link of result.uploads) signed.set(link.photo_id, clock);
+      return result;
+    });
+    queue.add(Array.from({ length: 24 }, (_, n) => file(`p${n}.jpg`)));
 
     await queue.start("trip-1");
 
-    expect(deps.createUploads.mock.calls.map((c) => c[1].length)).toEqual([50, 50, 20]);
+    expect(queue.items.every((i) => i.status === "located")).toBe(true);
+    expect(upload).toHaveBeenCalledTimes(24); // no upload was refused and repeated
+  });
+
+  it("gets a new link when S3 refuses one", async () => {
+    const upload = vi.fn().mockRejectedValueOnce(new UploadError(403)).mockResolvedValue();
+    const { queue, deps } = makeQueue({ upload, notFoundTimes: 1 });
+    queue.add([file("a.jpg")]);
+
+    await queue.start("trip-1");
+
+    expect(queue.items[0]).toMatchObject({ status: "located", photoId: "p1" });
+    expect(deps.createUploads).toHaveBeenCalledTimes(2);
+  });
+
+  it("resends to the same link after a dropped connection, so a photo is never added twice", async () => {
+    const upload = vi.fn().mockRejectedValueOnce(new Error("Network error")).mockRejectedValueOnce(new UploadError(400)).mockResolvedValue();
+    const { queue, deps } = makeQueue({ upload, notFoundTimes: 0 });
+    queue.add([file("a.jpg")]);
+
+    await queue.start("trip-1");
+
+    expect(queue.items[0]).toMatchObject({ status: "located", photoId: "p0" });
+    expect(deps.createUploads).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not send a photo again if it had arrived and only the answer was lost", async () => {
+    let clock = 0;
+    const upload = vi.fn(async () => {
+      clock += 5 * 60_000; // by the next attempt the link is too old to reuse
+      throw new Error("Network error");
+    });
+    const { queue, deps } = makeQueue({ upload, notFoundTimes: 0, now: () => clock });
+    queue.add([file("a.jpg")]);
+
+    await queue.start("trip-1");
+
+    expect(queue.items[0]).toMatchObject({ status: "located", photoId: "p0" });
+    expect(deps.createUploads).toHaveBeenCalledTimes(1);
+  });
+
+  it("can retry photos that failed, but not ones that already reached S3", async () => {
+    const upload = vi.fn(async (_link, f) => {
+      if (f.name === "a.jpg") throw new Error("Network error");
+    });
+    const { queue, deps } = makeQueue({ upload, notFoundTimes: Infinity });
+    queue.add([file("a.jpg"), file("slow.jpg")]);
+    await queue.start("trip-1");
+    expect(upload).toHaveBeenCalledTimes(4); // 3 attempts + 1
+    expect(queue.canRetry).toBe(true);
+
+    queue.retryFailed();
+
+    expect(queue.items.map((i) => i.status)).toEqual(["queued", "failed"]);
+
+    // Into another trip: the old trip's link must not be reused.
+    await queue.start("trip-2");
+    expect(deps.createUploads).toHaveBeenLastCalledWith("trip-2", [{ content_type: "image/jpeg" }]);
   });
 
   it("a failed upload fails only that photo", async () => {

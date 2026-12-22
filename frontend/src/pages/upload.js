@@ -20,6 +20,7 @@ const list = document.getElementById("queue-list");
 const countEl = document.getElementById("queue-count");
 const emptyEl = document.getElementById("queue-empty");
 const cancelButton = document.getElementById("cancel");
+const retryButton = document.getElementById("retry");
 const viewTrip = document.getElementById("view-trip");
 
 const previews = new Map(); // item id -> object URL for a local preview
@@ -70,6 +71,7 @@ async function start() {
   select.disabled = true;
   cancelButton.hidden = false;
   viewTrip.hidden = true;
+  retryButton.hidden = true;
   const tripId = select.value;
   while (queue.items.some((i) => i.status === "queued")) await queue.start(tripId);
   running = false;
@@ -77,6 +79,7 @@ async function start() {
   cancelButton.hidden = true;
   viewTrip.href = `trip.html?id=${encodeURIComponent(tripId)}`;
   viewTrip.hidden = queue.counts.done === 0;
+  retryButton.hidden = !queue.canRetry;
   render();
 }
 
@@ -85,6 +88,10 @@ fileInput.addEventListener("change", () => {
   fileInput.value = ""; // allow choosing the same file again
 });
 cancelButton.addEventListener("click", () => queue.cancel());
+retryButton.addEventListener("click", () => {
+  queue.retryFailed();
+  start();
+});
 
 for (const type of ["dragenter", "dragover"]) {
   dropzone.addEventListener(type, (event) => {
