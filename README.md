@@ -54,6 +54,8 @@ Throughput: 100 photos (half HEIC) arriving at once are processed in **29 s with
 
 Serverless on AWS: FastAPI on Lambda, S3 → SQS → worker Lambda, DynamoDB, Cognito, CloudFront (static site), Terraform and GitHub Actions. The web app is Vite + plain JavaScript, with a three.js globe that shows a pin per city. See [STACK.md](STACK.md) for each choice and why it was made.
 
+Place data: [GeoNames](https://www.geonames.org), CC BY 4.0.
+
 ## Repo layout
 
 | Folder      | What lives there                                        |
