@@ -104,7 +104,7 @@ describe("one pin per city", () => {
       pin("Barcelona", 41.39, 2.16, 3, { places: ["Eixample", "la Vila de Gràcia"] }),
       pin("Barcelona", 41.38, 2.18, 1, { places: ["Eixample", "Ciutat Vella"] }),
     ]);
-    expect(placesLine(barcelona)).toBe("Eixample, la Vila de Gràcia +1 more");
+    expect(placesLine(barcelona)).toBe("Eixample, la Vila de Gràcia +1");
     expect(placesLine({ places: ["Eixample"] })).toBe("Eixample");
     expect(placesLine({})).toBe(""); // an API without places
   });

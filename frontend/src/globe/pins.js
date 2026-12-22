@@ -94,11 +94,11 @@ export function mergeByCity(pins) {
   });
 }
 
-/** A city's neighbourhoods on one short line: "Eixample, Gràcia +2 more" ("" if none). */
+/** A city's neighbourhoods on one short line: "Eixample, Gràcia +2" ("" if none). */
 export function placesLine(pin, max = 2) {
   const places = pin.places ?? []; // missing on an older API
   const more = places.length - max;
-  return places.slice(0, max).join(", ") + (more > 0 ? ` +${more} more` : "");
+  return places.slice(0, max).join(", ") + (more > 0 ? ` +${more}` : "");
 }
 
 /**
