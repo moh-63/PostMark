@@ -122,18 +122,41 @@ resource "aws_iam_role_policy_attachment" "github_plan_read" {
   policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
 }
 
-# ReadOnlyAccess can read every S3 object, which would include users' photos.
-# `terraform plan` never needs them, so the plan role is explicitly denied.
+# ReadOnlyAccess can also read users' data: photos (S3), locations and dates
+# (DynamoDB items) and e-mail addresses (Cognito users). `terraform plan` only
+# reads how resources are configured, so the plan role is explicitly denied
+# all three. A Deny always wins over an Allow.
 resource "aws_iam_role_policy" "github_plan_no_photos" {
   count = local.github
   role  = aws_iam_role.github_plan[0].id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Sid      = "NoUserPhotos"
-      Effect   = "Deny"
-      Action   = ["s3:GetObject", "s3:GetObjectVersion"]
-      Resource = "${aws_s3_bucket.photos.arn}/*"
-    }]
+    Statement = [
+      {
+        Sid      = "NoUserPhotos"
+        Effect   = "Deny"
+        Action   = ["s3:GetObject", "s3:GetObjectVersion"]
+        Resource = "${aws_s3_bucket.photos.arn}/*"
+      },
+      {
+        Sid    = "NoUserItems"
+        Effect = "Deny"
+        Action = [
+          "dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query",
+          "dynamodb:Scan", "dynamodb:PartiQLSelect",
+        ]
+        Resource = [aws_dynamodb_table.main.arn, "${aws_dynamodb_table.main.arn}/index/*"]
+      },
+      {
+        Sid    = "NoUserAccounts"
+        Effect = "Deny"
+        Action = [
+          "cognito-idp:ListUsers", "cognito-idp:ListUsersInGroup", "cognito-idp:AdminGetUser",
+          "cognito-idp:AdminListGroupsForUser", "cognito-idp:AdminListDevices",
+          "cognito-idp:AdminListUserAuthEvents",
+        ]
+        Resource = aws_cognito_user_pool.main.arn
+      },
+    ]
   })
 }
