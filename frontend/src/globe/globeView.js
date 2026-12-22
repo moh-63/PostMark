@@ -5,7 +5,7 @@
 // the other pages never download them.
 import { el, mount } from "../dom.js";
 import { plural } from "../format.js";
-import { mergeByCity, placesLine } from "./pins.js";
+import { groupByCountry, placesLine } from "./pins.js";
 
 /**
  * @param {{
@@ -73,39 +73,49 @@ export function mountGlobeView({ globeEl, listEl, label, renderPopup, onSelect }
   };
 
   function renderList(pins) {
-    const places = mergeByCity(pins.filter((p) => p.city)).sort((a, b) => b.count - a.count || a.city.localeCompare(b.city));
-    if (!places.length) {
+    const countries = groupByCountry(pins);
+    if (!countries.length) {
       mount(listEl, el("p", { class: "muted" }, "No places yet. Photos with a location appear here and on the globe."));
       return;
     }
-    // A real list of buttons: reachable with Tab, announced by screen
-    // readers, and the same action as clicking the pin on the globe.
+    // Real lists of buttons, one list per country: reachable with Tab,
+    // announced by screen readers ("Spain, list, 2 items"), and the same
+    // action as clicking the pin on the globe.
     mount(
       listEl,
-      el(
-        "ul",
-        { class: "pin-list", "aria-label": "Places" },
-        places.map((pin) =>
+      countries.map(({ country, count, cities }) =>
+        el(
+          "div",
+          { class: "pin-group" },
           el(
-            "li",
-            {},
-            el(
-              "button",
-              { type: "button", class: "pin-list__item", onclick: () => onSelect(pin, view) },
-              el("span", { class: "pin-list__dot", "aria-hidden": "true" }),
-              el(
-                "span",
-                { class: "pin-list__name" },
-                el("span", { class: "pin-list__city" }, pin.city),
-                placesLine(pin) ? el("span", { class: "pin-list__places" }, placesLine(pin)) : null,
-              ),
-              el("span", { class: "mono" }, [pin.country_code, plural(pin.count, "photo")].filter(Boolean).join(" · ")),
-            ),
+            "p",
+            { class: "pin-group__head" },
+            el("span", { class: "pin-group__country" }, country),
+            el("span", { class: "mono" }, plural(count, "photo")),
           ),
+          el("ul", { class: "pin-list", "aria-label": country }, cities.map(cityRow)),
         ),
       ),
     );
   }
+
+  const cityRow = (pin) =>
+    el(
+      "li",
+      {},
+      el(
+        "button",
+        { type: "button", class: "pin-list__item", onclick: () => onSelect(pin, view) },
+        el("span", { class: "pin-list__dot", "aria-hidden": "true" }),
+        el(
+          "span",
+          { class: "pin-list__name" },
+          el("span", { class: "pin-list__city" }, pin.city),
+          placesLine(pin) ? el("span", { class: "pin-list__places" }, placesLine(pin)) : null,
+        ),
+        el("span", { class: "mono" }, plural(pin.count, "photo")),
+      ),
+    );
 
   function showFallback(message) {
     globeEl.classList.add("globe-fallback");

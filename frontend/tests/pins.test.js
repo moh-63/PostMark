@@ -9,6 +9,7 @@ import {
   fitView,
   horizonMargin,
   latLonToXYZ,
+  groupByCountry,
   mergeByCity,
   placesLine,
   roundCoord,
@@ -107,6 +108,23 @@ describe("one pin per city", () => {
     expect(placesLine(barcelona)).toBe("Eixample, la Vila de Gràcia +1");
     expect(placesLine({ places: ["Eixample"] })).toBe("Eixample");
     expect(placesLine({})).toBe(""); // an API without places
+  });
+
+  it("groups the list by country, most photos first", () => {
+    const es = { country: "Spain", country_code: "ES" };
+    const tr = { country: "Turkey", country_code: "TR" };
+    const groups = groupByCountry([
+      pin("Barcelona", 41.39, 2.16, 4, es),
+      pin("Göreme", 38.64, 34.83, 8, tr),
+      pin("Granada", 37.18, -3.6, 8, es),
+      pin("Mardin", 37.31, 40.74, 8, tr),
+      pin(null, 0, 0, 1, tr), // no city: not a place to list
+    ]);
+    expect(groups.map((g) => [g.country, g.count, g.cities.map((c) => c.city)])).toEqual([
+      ["Turkey", 16, ["Göreme", "Mardin"]],
+      ["Spain", 12, ["Granada", "Barcelona"]],
+    ]);
+    expect(groupByCountry([])).toEqual([]);
   });
 
   it("keeps same-named cities in different countries apart", () => {

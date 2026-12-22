@@ -126,6 +126,8 @@ try {
   check(Boolean(label), "globe canvas has an aria-label");
   const places = await page.$$eval("#trip-places .pin-list__city", (els) => els.map((e) => e.textContent).sort());
   check(places.join(",") === "Lisbon,Porto", `pin list shows the two cities (${places.join(", ")})`);
+  const countries = await page.$$eval("#trip-places .pin-group__country", (els) => els.map((e) => e.textContent));
+  check(countries.join(",") === "Portugal", `pin list is grouped by country (${countries.join(", ")})`);
   await page.waitForFunction(
     () => [...document.querySelectorAll("#trip-globe .globe-pin")].some((p) => p.style.visibility === "visible"),
     { timeout: 15000 },
