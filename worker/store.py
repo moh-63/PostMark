@@ -32,7 +32,9 @@ from botocore.exceptions import ClientError
 #    be processed: the version check lets a re-run overwrite their result.
 # 3: city grouping scales with city size (Barcelona showed up as districts), so
 #    existing photos are regrouped when reprocessed.
-PROCESSOR_VERSION = 3
+# 4: a city no longer takes in neighbouring municipalities (Badalona is not
+#    Barcelona).
+PROCESSOR_VERSION = 4
 
 # Every attribute the worker may write. Anything else on the item (note,
 # note_updated_at, created_at...) belongs to the API and is never touched.

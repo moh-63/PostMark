@@ -63,6 +63,7 @@ class Pin(BaseModel):
     count: int
     photo_ids: list[str]
     trip_ids: list[str]  # lets the My trips map zoom to one trip's pins
+    places: list[str] = []  # neighbourhoods in this city, most photos first
     thumb_url: str | None = None
 
 

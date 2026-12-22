@@ -9,8 +9,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api import aws as api_aws
-from api import db
+from api import db, views
 from api.main import app
+from api.models import Photo
 from tests.conftest import BUCKET, REGION, make_jpeg
 from worker.process import process_upload
 
@@ -353,3 +354,19 @@ def test_delete_account_removes_all_data_and_the_sign_in(api, monkeypatch):
     assert not [k for k in objects(s3) if sub in k]
     assert cognito.list_users(UserPoolId=pool)["Users"] == []
     assert clients[BOB].get(f"/trips/{bob_trip}").status_code == 200  # others untouched
+
+
+def test_city_pin_lists_its_neighbourhoods_most_photos_first():
+    def photo(n, place, city="Barcelona"):
+        return Photo(
+            photo_id=str(n), trip_id="t", status="processed", place=place, city=city,
+            country="Spain", country_code="ES", lat=41.4, lon=2.1,
+        )  # fmt: skip
+
+    photos = [photo(1, "Gracia"), photo(2, "Eixample"), photo(3, "Eixample"), photo(4, "Barcelona")]
+    photos.append(photo(5, "Badalona", city="Badalona"))
+
+    barcelona, badalona = views.pins(photos)
+
+    assert (barcelona.city, barcelona.places) == ("Barcelona", ["Eixample", "Gracia"])
+    assert (badalona.city, badalona.places) == ("Badalona", [])  # its own name is not repeated

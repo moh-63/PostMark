@@ -10,6 +10,7 @@ import {
   horizonMargin,
   latLonToXYZ,
   mergeByCity,
+  placesLine,
   roundCoord,
   xyzToLatLon,
 } from "../src/globe/pins.js";
@@ -96,6 +97,16 @@ describe("one pin per city", () => {
     expect(lisbon.photo_ids).toContain("x");
     expect(lisbon.lat).toBeGreaterThan(38.70); // count-weighted position
     expect(lisbon.lat).toBeLessThan(38.72);
+  });
+
+  it("shows a city's neighbourhoods on one short line", () => {
+    const [barcelona] = mergeByCity([
+      pin("Barcelona", 41.39, 2.16, 3, { places: ["Eixample", "la Vila de Gràcia"] }),
+      pin("Barcelona", 41.38, 2.18, 1, { places: ["Eixample", "Ciutat Vella"] }),
+    ]);
+    expect(placesLine(barcelona)).toBe("Eixample, la Vila de Gràcia +1");
+    expect(placesLine({ places: ["Eixample"] })).toBe("Eixample");
+    expect(placesLine({})).toBe(""); // an API without places
   });
 
   it("keeps same-named cities in different countries apart", () => {

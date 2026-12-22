@@ -2,7 +2,7 @@
 pins grouped by city, and the day-by-day timeline. Pure functions with no AWS
 calls, so they are easy to test."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable
 
 from api.models import Day, Photo, Pin, Stats, Trip
@@ -60,11 +60,19 @@ def pins(photos: list[Photo]) -> list[Pin]:
             count=len(group),
             photo_ids=[p.photo_id for p in group],
             trip_ids=sorted({p.trip_id for p in group}),
+            places=_places(group),
             thumb_url=group[0].thumb_url,
         )
         for (city, code), group in groups.items()
     ]
     return sorted(result, key=lambda pin: -pin.count)
+
+
+def _places(group: list[Photo]) -> list[str]:
+    """The precise places behind a city pin ("Eixample", "Gracia"), most photos
+    first. The city's own name is left out: the pin already shows it."""
+    counts = Counter(p.place for p in group if p.place and p.place != p.city)
+    return [place for place, _ in counts.most_common()]
 
 
 def days(photos: list[Photo]) -> list[Day]:
