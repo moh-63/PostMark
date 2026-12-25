@@ -1,6 +1,6 @@
 # Runtime dependencies of the API Lambda. Pinned so every build is identical.
 # boto3 is NOT listed: the Lambda Python runtime already includes it, and
 # bundling our own copy would add ~15 MB to every deploy.
-fastapi==0.168.0
+fastapi==0.168.4
 mangum==0.22.0
 pydantic==2.14.4
