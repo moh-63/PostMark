@@ -142,6 +142,10 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--primary); }
 /* The same pins as a list: keyboard and screen-reader access, and the
    fallback when there is no WebGL. */
 .places .label { margin-bottom: var(--space-2); }
+.pin-group + .pin-group { margin-top: var(--space-5); }
+.pin-group__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3);
+  padding: 0 var(--space-3) var(--space-2); margin-bottom: var(--space-2); border-bottom: 1px solid var(--line); }
+.pin-group__country { font: 600 var(--text-h3)/var(--lh-h3) var(--font-display); }
 .pin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
 .pin-list__item { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: var(--space-3); width: 100%;
   padding: var(--space-2) var(--space-3); border: 1.5px solid transparent; border-radius: var(--radius-md); background: none;

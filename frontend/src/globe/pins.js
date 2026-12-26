@@ -94,6 +94,24 @@ export function mergeByCity(pins) {
   });
 }
 
+/**
+ * The pins as a list grouped by country: [{country, code, count, cities}].
+ * Countries with the most photos come first, and so do cities within one;
+ * ties are alphabetical, so the order never jumps around.
+ */
+export function groupByCountry(pins) {
+  const groups = new Map();
+  for (const pin of mergeByCity(pins.filter((p) => p.city))) {
+    const code = pin.country_code ?? "";
+    if (!groups.has(code)) groups.set(code, { country: pin.country || code || "Elsewhere", code, count: 0, cities: [] });
+    const group = groups.get(code);
+    group.count += pin.count;
+    group.cities.push(pin);
+  }
+  for (const group of groups.values()) group.cities.sort((a, b) => b.count - a.count || a.city.localeCompare(b.city));
+  return [...groups.values()].sort((a, b) => b.count - a.count || a.country.localeCompare(b.country));
+}
+
 /** A city's neighbourhoods on one short line: "Eixample, Gràcia +2" ("" if none). */
 export function placesLine(pin, max = 2) {
   const places = pin.places ?? []; // missing on an older API
