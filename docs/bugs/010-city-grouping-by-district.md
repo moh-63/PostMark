@@ -5,7 +5,7 @@
 | Date | 21 Dec 2026 |
 | Found during | Using the app on a phone: a Barcelona trip listed Ciutat Vella, Eixample and Gràcia as separate places |
 | Severity | Medium: wrong pins and stats (one trip, one city, counted as several), and the same rule also misplaced towns elsewhere |
-| Status | Fixed (PROCESSOR_VERSION 3), existing photos regrouped |
+| Status | Fixed (PROCESSOR_VERSION 3), existing photos regrouped. Refined on 22 Dec (PROCESSOR_VERSION 4), see the update below |
 
 ## What happened
 
@@ -122,6 +122,47 @@ Lambda: cold starts take about 4.0 s instead of 2.6 s. Processing a photo is
 unchanged (about 0.2–0.5 s), because the trees are built once per container,
 during Lambda's init phase.
 
+## Update, 22 Dec 2026: neighbouring cities get their own pin
+
+The trade-off above turned out to be wrong for real use: Badalona and
+L'Hospitalet are cities of their own, not parts of Barcelona. Distance alone
+cannot tell them apart from Eixample, which is just as close.
+
+GeoNames can. Each place has administrative codes, and in Spain they name the
+municipality:
+
+| Place | Municipality code | Result |
+|---|---|---|
+| Barcelona | 08019 | |
+| Eixample | 08019 | grouped under Barcelona |
+| Badalona | 08015 | its own pin |
+| L'Hospitalet | 08101 | its own pin |
+
+So a photo now joins a city only if it is within the city's reach **and** in
+the same municipality. Details that mattered:
+
+- **Missing codes are not evidence.** London has no borough code, Westminster
+  does. Only two known, different codes separate places.
+- **Districts always belong somewhere.** St Kilda is a district of Melbourne in
+  another council area, so for places GeoNames marks as a district, distance
+  decides when the codes disagree.
+- **The library drops these fields**, so `scripts/build_municipalities.py` saves
+  them in a 0.9 MB file (`worker/data/municipalities.json.gz`).
+- **Replacing the library's place list was rejected:** the newest GeoNames
+  download no longer contains Sintra, so names that are right today would break.
+
+The rule was compared with the old one on about 150 places worldwide before it
+was adopted. It is general, so Vila Nova de Gaia (Porto), Hoboken (New York) and
+Yokohama (Tokyo) also get their own pins. Known limit: right at a border the
+nearest known point can be in the next town, so Barcelona's airport is El Prat,
+which is officially correct.
+
+The city pin now also lists its neighbourhoods in smaller text ("Barcelona:
+Barri Gòtic, Gràcia +1").
+
+One search now replaces six, so cold starts in Lambda went from about 4.0 s to
+**2.3 s**, faster than before this bug was first fixed (2.6 s).
+
 ## What I learned
 
 - A rule tuned on one city is tuned to that city. Test grouping rules on
@@ -132,3 +173,5 @@ during Lambda's init phase.
   far more cases with fewer special cases.
 - Keep a way to reprocess. Because the worker is idempotent and versioned, a
   better rule could be applied to existing data in seconds, safely.
+- A trade-off written down as "how travellers think of them" was a guess. The
+  first real user disagreed the next day.

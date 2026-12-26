@@ -5,7 +5,7 @@ documenting special moments. Upload photos taken in separate countries, and
 PostMark does everything: pinpoints where each photo was taken on a map,
 recaps trips and counts stats. Your trips, Postmarked.
 
-> Work in progress. Still to come: demo and cost notes.
+> Work in progress. Still to come: demo.
 
 ## How a photo is processed
 
@@ -44,7 +44,7 @@ Measured in AWS with `scripts/benchmark_pipeline.py`, using 12 MP phone-sized ph
 | 1,769 MB memory (one full vCPU) | **318 ms** | **1,259 ms** |
 | 3,008 MB (rejected: +66% cost for ~20% more speed) | 266 ms | 1,024 ms |
 
-The first photo on a new worker container used to take 3 s extra, mostly loading the offline city data. That now happens during Lambda's init phase, so the first JPEG takes 630 ms (init itself is ~2.6 s, once per container).
+The first photo on a new worker container used to take 3 s extra, mostly loading the offline city data. That now happens during Lambda's init phase, so the first JPEG takes 630 ms (init itself is ~2.3 s, once per container, re-measured 22 Dec 2026).
 
 Throughput: 100 photos (half HEIC) arriving at once are processed in **29 s with 5 workers** (3.4 photos/s, re-measured 18 Dec 2026). The worker runs 5 at most, leaving the rest of the account's 10 concurrent Lambdas for the API. In real use the upload from the phone is the slower part, and each pin appears as soon as its photo is done.
 
@@ -53,6 +53,8 @@ Throughput: 100 photos (half HEIC) arriving at once are processed in **29 s with
 ## Tech stack
 
 Serverless on AWS: FastAPI on Lambda, S3 → SQS → worker Lambda, DynamoDB, Cognito, CloudFront (static site), Terraform and GitHub Actions. The web app is Vite + plain JavaScript, with a three.js globe that shows a pin per city. See [STACK.md](STACK.md) for each choice and why it was made.
+
+Place data: [GeoNames](https://www.geonames.org), CC BY 4.0.
 
 ## Repo layout
 
@@ -168,3 +170,25 @@ Users can delete a photo, a trip or their whole account, including the stored fi
 - The API returns exact coordinates to the photo's owner; the 1 km rounding
   is only for display.
 - There is no multi-factor sign-in yet.
+
+## Cost
+
+Everything is pay-per-use, so an idle PostMark costs almost nothing.
+
+- **Processing:** a photo uses 0.5 (JPEG) to 2.2 (HEIC) GB-seconds of Lambda.
+  The free 400,000 GB-seconds a month cover about 180,000 HEIC photos.
+- **Storage** is the cost that grows: 1,000 photos are about 3.5 GB of originals.
+- **Avoided on purpose:** NAT gateways, always-on servers, a paid geocoding API.
+- **Guard rails:** a $5 monthly budget with e-mail alerts, upload quotas, API
+  throttling and a cap of 5 workers.
+
+## What I'd change at scale
+
+- **Thumbnails through CloudFront with signed cookies:** faster worldwide, and
+  the browser can cache them. S3 links change on every request.
+- **Paged results:** My trips loads all of a user's photos in one go, which is
+  fine for hundreds but not for tens of thousands.
+- **A staging environment:** today changes go from CI straight to the live site.
+- **Higher Lambda concurrency:** the account allows 10 at once, so 5 workers
+  process about 3.4 photos per second.
+- **Tracing (X-Ray)** once there are more than two functions to follow.
