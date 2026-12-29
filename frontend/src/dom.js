@@ -1,6 +1,6 @@
 // Tiny helpers for building the page safely.
 //
-// Security rule (CLAUDE.md): text from users or the API (trip names, places,
+// Security rule: text from users or the API (trip names, places,
 // notes) is always inserted as TEXT, never parsed as HTML. el() turns every
 // string child into a text node, so a trip called "<img onerror=...>" shows
 // those characters instead of running code. innerHTML is not used anywhere.
